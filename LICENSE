@@ -1,0 +1,55 @@
+LeoAuth Software License
+Copyright (c) 2026 LeoManage. All rights reserved in proprietary components.
+
+1. Scope
+This license applies to the proprietary portions of the LeoAuth Python package
+and its accompanying documentation (the Software). Nothing in this license
+restricts rights granted under any applicable third-party license.
+
+2. Noncommercial use
+Subject to this license, the copyright holder grants you a non-exclusive,
+royalty-free, non-transferable license to download, install, copy and use the
+Software for your own personal, educational or other noncommercial purposes.
+You may make copies and local modifications reasonably necessary for such use.
+Noncommercial use means use not directed primarily toward commercial advantage,
+business operations, professional services or monetary compensation.
+
+3. Commercial use
+Commercial use of the proprietary Software requires a separate written commercial
+license from the copyright holder. This includes use in business operations,
+commercial products or services, paid consulting, and deployment on behalf of
+commercial customers, whether or not the Software is separately sold or charged
+for. A separate commercial agreement governs the scope, fees, term, support and
+other rights for licensed commercial use. No commercial license is granted merely
+by downloading or installing this package.
+
+4. Distribution and ownership
+Except as expressly authorized in a separate written agreement or permitted by
+applicable law, you may not redistribute, sublicense, sell or publicly make
+available the proprietary Software or modified versions of it. Preserve the
+applicable copyright and license notices in authorized copies. All rights not
+expressly granted are reserved. No rights to use LeoManage or LeoAuth trademarks
+are granted by this license, except as necessary to identify the Software accurately.
+
+5. Termination
+The permissions granted by this license terminate if you materially breach its
+terms. Upon termination, cease use and delete copies of the proprietary Software
+unless otherwise authorized by a separate agreement or applicable law. Third-party
+license rights remain governed by their respective terms.
+
+6. Warranty and liability
+To the maximum extent permitted by applicable law, the Software is provided AS IS,
+without warranties of any kind, express or implied, including merchantability,
+fitness for a particular purpose and noninfringement. To the maximum extent
+permitted by applicable law, the copyright holder is not liable for loss of data,
+profits, or indirect, incidental, special or consequential damages arising out of
+use of the Software. Nothing in this license excludes or limits rights or liability
+that cannot lawfully be excluded or limited. A separate written commercial
+agreement may provide different terms.
+
+7. Commercial licensing inquiries
+LeoAuth is free for noncommercial use under the terms above. For commercial
+licensing details or additional permissions, contact LeoManage:
+
+Website: https://leomanage.com
+Email: hello@leomanage.com

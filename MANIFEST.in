@@ -1,0 +1,9 @@
+include README.md LICENSE NOTICE SECURITY.md CHANGELOG.md AUDIT.md RELEASE.md
+recursive-include tests *.py
+prune build
+prune dist
+prune .venv
+prune .git
+prune .github
+exclude test.py .env .pypirc
+global-exclude *.py[cod] *.pem *.key *.pfx *.p12 .DS_Store

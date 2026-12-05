@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leoauth"
+version = "0.1.0rc1"
+description = "Standard TOTP and customizable LeoAuth RAK authentication."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "LicenseRef-LeoAuth-Proprietary"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "LeoManage", email = "hello@leomanage.com"}]
+keywords = ["authentication", "totp", "otp", "mfa", "hmac", "leoauth", "rak"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://leomanage.com"
+"Commercial licensing" = "https://leomanage.com"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["leoauth", "leoauth.*"]
+namespaces = false

@@ -1,0 +1,31 @@
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local environments and IDEs
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+
+# Publishing credentials and local authentication experiments
+.pypirc
+*.pem
+*.key
+*.pfx
+*.p12
+/test.py
