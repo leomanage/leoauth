@@ -40,8 +40,6 @@ Python 3.10 or newer is required (the release candidate has been tested on Pytho
 pip install leoauth
 ```
 
-For the proposed initial pre-release, once published: `pip install --pre leoauth`.
-
 ## Usage
 
 ```python
