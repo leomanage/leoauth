@@ -1,6 +1,6 @@
-import secrets
+import secrets, time, hashlib
 
-def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, length: int = 6) -> (str):
+def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, length: int = 6, interval: int = 30, epoch: int = 0) -> (str):
     """
     This function is meant to create a LeoAuth secret.
 
@@ -21,6 +21,12 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
 
     :param length: The length of the generated password. Must be between 3 and 30 characters.
     :type length: int
+
+    :param interval: The interval when the password changes. Default is 30.
+    :type interval: int
+
+    :param epoch: The epoch or the base line that the intervals should start from. Default is 0, which is January 1, 1970.
+    :type epoch: int
 
     :return: The created LeoAuth secret.
     :rtype: str
@@ -61,6 +67,18 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
 
         # Return an error.
         raise ValueError("Password length must be between 3-30 characters")
+
+    # Check if the requested interval is valid.
+    if (type(interval) is not int or not 10 <= interval <= 31536000):
+
+        # Return an error.
+        raise ValueError("Interval must be between 10 and 31536000 seconds")
+
+    # Check if the requested epoch is valid.
+    if (type(epoch) is not int or not 0 <= epoch <= int(time.time())):
+
+        # Return an error.
+        raise ValueError("Epoch must be a valid Unix timestamp and cannot be in the future")
 
     # Set the allowed Base32 characters.
     characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
@@ -104,5 +122,11 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
     # Create the final password policy requirment.
     passwordRequirment = f"{passwordCharacterRequirment}{length}"
 
-    # Create and return the LeoAuth secret.
-    return f':{createdSecret}:{createdRAK}:{passwordRequirment}:'
+    # Create the LeoAuth Secret.
+    leoAuthSecret = f':{createdSecret}:{createdRAK}:{passwordRequirment}:{interval}:{epoch}:'
+
+    # Generate the checksum.
+    checksum = hashlib.sha256(leoAuthSecret.encode("utf-8")).hexdigest()[:8]
+
+    # Return the full secret.
+    return f'{leoAuthSecret}{checksum}:'

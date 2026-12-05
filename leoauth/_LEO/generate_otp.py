@@ -1,6 +1,6 @@
 import base64, time, hmac, hashlib, re, binascii, string
 
-def _parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int]):
+def _parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int, int, int]):
     """ Validate and extract the LeoAuth credential components. """
 
     # Check if the provided secret is a string.
@@ -8,7 +8,7 @@ def _parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int]):
         raise TypeError("Secret must be a string")
 
     # Check if the credential length is within the supported range.
-    if (not 70 <= len(secret) <= 265):
+    if (not 84 <= len(secret) <= 296):
         raise ValueError("Invalid LeoAuth secret length")
 
     # Check if the secret follows the LeoAuth format.
@@ -19,11 +19,14 @@ def _parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int]):
     secretParts = secret[1:-1].split(":")
 
     # Check if all required components are provided.
-    if (len(secretParts) != 3):
+    if (len(secretParts) != 6):
         raise ValueError("Invalid LeoAuth secret structure")
 
+    # Set the original secret.
+    originalSecret = secret
+
     # Extract the components.
-    secret, RAK, passwordType = secretParts
+    secret, RAK, passwordType, interval, epoch, checksum = secretParts
 
     # Check if the secret is valid Base32.
     if (not re.fullmatch(r"[A-Z2-7]{32,128}", secret) or len(secret) % 8 != 0):
@@ -61,15 +64,50 @@ def _parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int]):
     except (ValueError, binascii.Error):
         raise ValueError("Invalid Base32 encoding") from None
 
-    # Return the decoded components and password policy.
-    return decodedSecret, decodedRAK, passwordType, passwordCharacters, passwordLength
+    # Check if the interval follows the required format.
+    if (not re.fullmatch(r"[1-9][0-9]{1,7}", interval)):
+        raise ValueError("Invalid interval format")
 
+    # Convert the interval into an integer.
+    interval = int(interval)
+
+    # Check if the requested interval is valid.
+    if (not 10 <= interval <= 31536000):
+        raise ValueError("Interval must be between 10 and 31536000 seconds")
+
+    # Check if the epoch follows the required format.
+    if (not re.fullmatch(r"0|[1-9][0-9]{0,11}", epoch)):
+        raise ValueError("Invalid epoch format")
+
+    # Convert the epoch into an integer.
+    epoch = int(epoch)
+
+    # Check if the requested epoch is valid.
+    if (not 0 <= epoch < 253402300800 or epoch > int(time.time())):
+        raise ValueError("Epoch must be a valid Unix timestamp and cannot be in the future")
+
+    # Check if the checksum follows the required format.
+    if (not re.fullmatch(r"[a-f0-9]{8}", checksum)):
+        raise ValueError("Invalid checksum format")
+
+    # Grab the part that the checksum needs to check.
+    secretToCheck = originalSecret.rsplit(':', 2)[0] + ':'
+
+    # Generate the checksum.
+    createdChecksum = hashlib.sha256(secretToCheck.encode("utf-8")).hexdigest()[:8]
+
+    # Check if the checksums do not match.
+    if (not hmac.compare_digest(checksum, createdChecksum)):
+        raise ValueError("Checksum failed")
+
+    # Return the decoded components and password policy.
+    return decodedSecret, decodedRAK, passwordType, passwordCharacters, passwordLength, interval, epoch
 
 def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (str):
     """
     This function is meant to generate the password using a LeoAuth secret.
 
-    :param secret: The LeoAuth secret containing the secret, Rotating Authentication Key (RAK) and password type.
+    :param secret: The LeoAuth secret containing the secret, Rotating Authentication Key (RAK), password type, interval, epoch and checksum.
     :type secret: str
 
     :param timestamp: An optional Unix timestamp used to generate the password.
@@ -80,7 +118,7 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
     """
 
     # Validate and extract the LeoAuth credential components.
-    decodedSecret, decodedRAK, passwordType, passwordCharacters, passwordLength = _parse_secret_func(secret)
+    decodedSecret, decodedRAK, passwordType, passwordCharacters, passwordLength, interval, epoch = _parse_secret_func(secret)
 
     # Check if a timestamp was provided.
     if (timestamp is None):
@@ -93,16 +131,26 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
     if (not 0 <= timestamp < 253402300800):
         raise ValueError("Invalid timestamp")
 
-    # Calculate the current 30-second time window.
-    currentTime = int(timestamp) // 30
+    # Check if the timestamp is before the credential epoch.
+    if (timestamp < epoch):
+        raise ValueError("Timestamp cannot be before the credential epoch")
+
+    # Calculate the current time window using the interval and epoch.
+    currentTime = (int(timestamp) - epoch) // interval
 
     # Convert the time window into bytes.
     timeBytes = currentTime.to_bytes(8, "big")
 
+    # Convert the interval into bytes.
+    intervalBytes = interval.to_bytes(8, "big")
+
+    # Convert the epoch into bytes.
+    epochBytes = epoch.to_bytes(8, "big")
+
     # Generate the rotating authentication key.
     randomizedRAK = hmac.new(
         decodedRAK,
-        b"LeoAuth-v1-RAK:" + timeBytes,
+        b"LeoAuth-v1-RAK:" + timeBytes + intervalBytes + epochBytes,
         hashlib.sha256
     ).digest()
 

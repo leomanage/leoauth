@@ -1,4 +1,4 @@
-from leoauth._LEO.verify import validate_secret_func
+from leoauth._LEO.generate_otp import _parse_secret_func
 from urllib.parse import quote, urlencode
 
 def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) -> (str):
@@ -18,9 +18,8 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
     :rtype: str
     """
 
-    # Check if the secret is valid.
-    if (not validate_secret_func(secret)):
-        raise ValueError("Invalid LeoAuth secret")
+    # Validate and extract the LeoAuth credential components.
+    _, _, _, _, _, interval, epoch = _parse_secret_func(secret)
 
     # Check if the account name and issuer have valid types.
     if (not isinstance(name, str) or (issuer is not None and not isinstance(issuer, str))):
@@ -38,7 +37,8 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
         "secret": secret,
         "algorithm": "SHA256",
         "version": 1,
-        "period": 30
+        "period": interval,
+        "epoch": epoch
     }
 
     # Check if an issuer was provided.

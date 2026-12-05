@@ -28,4 +28,4 @@ venv/
 *.key
 *.pfx
 *.p12
-/test.py
+test.py

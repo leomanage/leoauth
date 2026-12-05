@@ -24,15 +24,19 @@ LeoAuth operates locally, eliminating the need for dedicated authentication serv
 - Python SDK (standard library only; no runtime dependencies).
 
 ## LeoAuth vs. Traditional TOTP
-|          Feature          |    Traditional TOTP  |             LeoAuth               |
-|---------------------------|----------------------|-----------------------------------|
-| Password length           | Typically 6–8 digits | Custom: from 3-30 characters      |
-| Numeric characters        | Yes                  | Yes                               |
-| Uppercase letters         | No                   | Yes                               |
-| Lowercase letters         | No                   | Yes                               |
-| Custom complexity         | No                   | Yes                               |
-| Offline operation         | Yes                  | Yes                               |
-| Dedicated server required | No                   | No                                |
+|            Feature           |       Traditional TOTP       |            LeoAuth              |
+|------------------------------|------========----------------|---------------------------------|
+| Password length              | Typically 6–8 digits         | Custom: 3–30 characters         |
+| Numeric characters           | Yes                          | Yes                             |
+| Uppercase letters            | No                           | Yes                             |
+| Lowercase letters            | No                           | Yes                             |
+| Custom complexity            | No                           | Yes                             |
+| Rotation interval            | Typically 30 seconds         | 10 seconds to 365 days          |
+| Rotation starting point      | Typically Unix epoch         | Credential-specific timestamp   |
+| Embedded password policy     | No                           | Yes                             |
+| Embedded rotation policy     | No                           | Yes                             |
+| Rotating Authentication Key  | No                           | Yes                             |
+| Offline operation            | Yes                          | Yes                             |
 
 ## Installation
 Python 3.10 or newer is required (the release candidate has been tested on Python 3.13.5). After a stable version is published to PyPI:
@@ -41,7 +45,6 @@ pip install leoauth
 ```
 
 ## Usage
-
 ```python
 import leoauth
 
@@ -74,10 +77,22 @@ as 80 bits remain supported for compatibility. Imported TOTP secrets must have v
 canonical Base32 encoding (case-insensitive, correctly padded or unpadded) and no more
 than 128 characters including padding.
 
-LeoAuth credentials use `:SECRET:RAK:POLICY:`. Each key is independently generated,
+LeoAuth credentials use `:SECRET:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`. Each key is independently generated,
 32–128 Base32 characters (divisible by eight). `L`, `U` and `I` denote required
-lowercase letters, uppercase letters and digits. The policy ends with the password
-length. The order of policy letters is part of the v1 algorithm.
+lowercase letters, uppercase letters and digits. Password length is then provided. Custom intervals
+can be provided in seconds. Norms and defaults are 30 seconds; however, from 10 seconds and up
+to 31536000 seconds can be provided, which is one year. Epoch can also be set in unix timestamp. Norms and defaults are 0.
+Checksup is added to make sure the secret was not accidentally malformed.
+Example secret: `:ZNWJED7DYSQHTHG2NN3GKX2Z57DUM3IN:K7XQW4MZ2N6YHTR5VJ3DPSAEUBGCF4KL:LUI16:864000:1796461200:9c58e274:`
+Definition: `:SECRET:RAK:POLICY:INTERVAL:EPOCH:`
+|   Component  |                       Description                        |
+|--------------|----------------------------------------------------------|
+|    Secret    | 32 Base32 characters                                     |
+|      RAK     | 32 Base32 characters                                     |
+|    `LUI16`   | 16 characters containing lowercase, uppercase and digits |
+|   `864000`   | Rotation interval of 10 days                             |
+| `1796461200` | Custom starting Unix timestamp                           |
+|  `9c58e274`  | Checksum of the entire secret                            |
 
 ## How It Works
 LeoAuth uses a shared secret and the current time window to generate deterministic, time-based passwords.
@@ -92,6 +107,7 @@ Applications can independently generate and verify passwords without communicati
 - Internal software authentication.
 - Custom authentication integrations.
 - Authentication integrations using independently managed security controls.
+- Password replacement if correct and secure policies are in place to prevent secret thefts and password guessing.
 
 ## Enterprise Roadmap
 LeoAuth is designed with enterprise deployment in mind. Planned capabilities include:

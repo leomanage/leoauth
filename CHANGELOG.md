@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0rc1 — Release candidate
+## 0.1.0 — Release candidate
 
 - Standard six-digit, 30-second HMAC-SHA1 TOTP and custom LeoAuth RAK v1.
 - Public `otp`, `leo` and `auto_verify` interfaces; secret generation,

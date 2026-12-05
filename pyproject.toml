@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leoauth"
-version = "0.1.0rc1"
+version = "0.1.0"
 description = "Standard TOTP and customizable LeoAuth RAK authentication."
 readme = "README.md"
 requires-python = ">=3.10"

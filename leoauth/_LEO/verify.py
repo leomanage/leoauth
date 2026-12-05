@@ -52,9 +52,8 @@ def verify_and_get_timecode_func (secret: str, otp: str, valid_window: int = 0) 
     :rtype: int | None
     """
 
-    # Check if the secret is valid.
-    if (not validate_secret_func(secret)):
-        raise ValueError("Invalid LeoAuth secret")
+    # Validate and extract the LeoAuth credential components.
+    _, _, _, _, _, interval, epoch = _parse_secret_func(secret)
 
     # Check if the provided password is validly formatted.
     if (not isinstance(otp, str)):
@@ -68,7 +67,7 @@ def verify_and_get_timecode_func (secret: str, otp: str, valid_window: int = 0) 
         raise ValueError("Valid window must be between 0 and 2")
 
     # Calculate the current timecode.
-    currentTimecode = int(time.time()) // 30
+    currentTimecode = (int(time.time()) - epoch) // interval
 
     # Iterate through the accepted time windows.
     for offset in range(valid_window, -valid_window - 1, -1):
@@ -76,12 +75,15 @@ def verify_and_get_timecode_func (secret: str, otp: str, valid_window: int = 0) 
         # Calculate the timecode.
         timecode = currentTimecode + offset
 
+        # Calculate the timestamp.
+        timestamp = epoch + timecode * interval
+
         # Check if the timecode is within the supported range.
-        if (not 0 <= timecode * 30 < 253402300800):
+        if (timecode < 0 or not epoch <= timestamp < 253402300800):
             continue
 
         # Generate the LeoAuth password for the timecode.
-        generatedOTP = generate_otp_at_func(secret, timecode * 30)
+        generatedOTP = generate_otp_at_func(secret, timestamp)
 
         # Securely compare the provided password.
         if (hmac.compare_digest(generatedOTP, otp)):

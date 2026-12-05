@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Version 0.1.0rc1 is a release candidate, not a certified production release.
+Version 0.1.0 is a release candidate, not a certified production release.
 A stable-version support policy will be established by LeoManage before stable
 release. No maintenance period or response-time SLA is promised here.
 

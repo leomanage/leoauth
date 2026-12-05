@@ -54,7 +54,7 @@ def auto_verify (secret: str, otp: str, timestamp: int | float | None = None) ->
         raise TypeError("Secret must be a string")
 
     # Bound the provided credential before detecting its type.
-    if (len(secret) > 265):
+    if (len(secret) > 296):
         raise ValueError("Invalid or unsupported authentication secret")
 
     # Check if the provided secret is LeoAuth type.

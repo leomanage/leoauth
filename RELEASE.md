@@ -9,7 +9,7 @@ the previous packaging draft only after confirming source provenance.
 
 ## 1. Approve the release metadata and terms
 
-- `0.1.0rc1` is a proposed release-candidate version. Confirm the name `leoauth`
+- `0.1.0` is a proposed release-candidate version. Confirm the name `leoauth`
   is available or belongs to your account on both indexes. It has not been reserved.
 - LICENSE contains proposed personal/noncommercial use terms and requires a
   separate written agreement for commercial use, including internal business use.
@@ -45,8 +45,8 @@ Build tools are developer-only; the SDK has no runtime dependencies.
 
 Expected output for the proposed version:
 
-- `dist/leoauth-0.1.0rc1-py3-none-any.whl`
-- `dist/leoauth-0.1.0rc1.tar.gz`
+- `dist/leoauth-0.1.0-py3-none-any.whl`
+- `dist/leoauth-0.1.0.tar.gz`
 
 Inspect both archives for expected package modules and license notices and for
 absence of private keys, local tests, tokens and real credentials.
@@ -55,7 +55,7 @@ absence of private keys, local tests, tokens and real credentials.
 
 ```bash
 python -m venv /tmp/leoauth-wheel-check
-/tmp/leoauth-wheel-check/bin/python -m pip install --no-deps dist/leoauth-0.1.0rc1-py3-none-any.whl
+/tmp/leoauth-wheel-check/bin/python -m pip install --no-deps dist/leoauth-0.1.0-py3-none-any.whl
 (cd /tmp && /tmp/leoauth-wheel-check/bin/python -I -c 'import leoauth; from importlib.metadata import version; s=leoauth.otp.generate_secret(); assert leoauth.otp.verify(s, leoauth.otp.at(s, 59), timestamp=59); print(version("leoauth"))')
 ```
 
@@ -75,7 +75,7 @@ python -m twine upload --repository testpypi -u __token__ dist/*
 In a fresh virtual environment, verify the uploaded distribution:
 
 ```bash
-python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --pre leoauth==0.1.0rc1
+python -m pip install --index-url https://test.pypi.org/simple/ --no-deps --pre leoauth==0.1.0
 ```
 
 ## 5. Publish to PyPI (after approval and release gates)
@@ -90,7 +90,7 @@ python -m twine upload -u __token__ dist/*
 ```
 
 If releasing a candidate, users must opt in with `pip install --pre leoauth` or
-pin `leoauth==0.1.0rc1`. When ready for stable, change version in pyproject.toml
+pin `leoauth==0.1.0`. When ready for stable, change version in pyproject.toml
 (e.g. `0.1.0`), update CHANGELOG.md and SECURITY.md, rebuild from a clean tree,
 retest, check and upload. PyPI does not allow reusing an uploaded file name;
 use a new version for corrections. For stable releases, `pip install leoauth`.
