@@ -84,7 +84,7 @@ can be provided in seconds. Norms and defaults are 30 seconds; however, from 10 
 to 31536000 seconds can be provided, which is one year. Epoch can also be set in unix timestamp. Norms and defaults are 0.
 Checksup is added to make sure the secret was not accidentally malformed.
 Example secret: `:ZNWJED7DYSQHTHG2NN3GKX2Z57DUM3IN:K7XQW4MZ2N6YHTR5VJ3DPSAEUBGCF4KL:LUI16:864000:1796461200:9c58e274:`
-Definition: `:SECRET:RAK:POLICY:INTERVAL:EPOCH:`
+Definition: `:SECRET:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`
 |   Component  |                       Description                        |
 |--------------|----------------------------------------------------------|
 |    Secret    | 32 Base32 characters                                     |
