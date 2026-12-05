@@ -1,6 +1,6 @@
 """Regression tests for the public LeoAuth authentication API."""
 
-import base64, itertools, random, string, unittest
+import base64, hashlib, itertools, random, string, unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 from urllib.parse import urlparse, parse_qs, unquote
@@ -11,7 +11,15 @@ import leoauth
 OTP_SECRET = base64.b32encode(b"12345678901234567890").decode("ascii")
 LEO_SECRET = "AAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQT"
 LEO_RAK = "CQKRMFYYDENBWHA5DYPSAIJCEMSCKJRH"
-LEO_CREDENTIAL = f":{LEO_SECRET}:{LEO_RAK}:LUI16:"
+
+def make_leo_credential(policy="LUI16", interval=30, epoch=0, secret=LEO_SECRET, rak=LEO_RAK):
+    # Construct a deterministic public fixture, including its checksum.
+    payload = f":{secret}:{rak}:{policy}:{interval}:{epoch}:"
+    checksum = hashlib.sha256(payload.encode("utf-8")).hexdigest()[:8]
+    return f"{payload}{checksum}:"
+
+
+LEO_CREDENTIAL = make_leo_credential()
 
 
 class TOTPTests(unittest.TestCase):
@@ -75,21 +83,23 @@ class TOTPTests(unittest.TestCase):
 class LeoAuthTests(unittest.TestCase):
 
     def test_v1_regression_vectors(self):
-        # Captured from the original uploaded implementation before modifying it.
-        vectors = [("LUI16", 0, "uZD2Sju2XhJO0tKU"), ("LUI16", 29, "uZD2Sju2XhJO0tKU"),
-                   ("LUI16", 30, "hgi1jIVXuB5twQZA"), ("LUI16", 59, "hgi1jIVXuB5twQZA"),
-                   ("LUI16", 1700000000, "SUbz1zzOefXwCcbj"),
-                   ("UI6", 0, "E7WTCI"), ("I3", 0, "010"), ("ULI3", 0, "Xy0"),
-                   ("L30", 0, "kskjxlxvnaabflkiuwullnyzdkaxgr"),
-                   ("LUI30", 1700000000, "Q02N5D0ev59OUdnDy5XTmg47RCsTj5"), ("U8", 30, "NCKDASUT")]
+        # Fixed vectors for v1 with interval and epoch bound into the RAK HMAC.
+        # Cross-checked against a separate reference implementation.
+        vectors = [("LUI16", 0, "pZM7ZBs4m3R9Qyvo"), ("LUI16", 29, "pZM7ZBs4m3R9Qyvo"),
+                   ("LUI16", 30, "6scA6l75RRpGkl9B"), ("LUI16", 59, "6scA6l75RRpGkl9B"),
+                   ("LUI16", 1700000000, "joFTQOYKvvNd3qeg"),
+                   ("UI6", 0, "HJA9NL"), ("I3", 0, "230"), ("ULI3", 0, "fM2"),
+                   ("L30", 0, "dimyyalhjucxmlqzoffhztjmtzebzu"),
+                   ("LUI30", 1700000000, "ntbtPi3WaoNUhe3YbHnjpFcSNHHP4W"), ("U8", 30, "TNARBMYH")]
         for policy, timestamp, expected in vectors:
             with self.subTest(policy=policy, timestamp=timestamp):
-                secret = f":{LEO_SECRET}:{LEO_RAK}:{policy}:"
+                secret = make_leo_credential(policy)
                 self.assertEqual(leoauth.leo.at(secret, timestamp), expected)
                 self.assertTrue(leoauth.leo.verify(secret, expected, timestamp=timestamp))
                 self.assertTrue(leoauth.auto_verify(secret=secret, otp=expected, timestamp=timestamp))
-        secret = f":{base64.b32encode(bytes(range(80))).decode()}:{base64.b32encode(bytes(range(80, 160))).decode()}:LUI30:"
-        self.assertEqual(leoauth.leo.at(secret, 1700000000), "wWzACNOPh9HzHsiSBZrB6tnJ80hyJw")
+        secret = make_leo_credential("LUI30", secret=base64.b32encode(bytes(range(80))).decode(),
+                                     rak=base64.b32encode(bytes(range(80, 160))).decode())
+        self.assertEqual(leoauth.leo.at(secret, 1700000000), "FyyLbiilDesZCXztxaCCsWO9tNu8MT")
 
     def test_all_password_policies_and_lengths(self):
         criteria = {"L": string.ascii_lowercase, "U": string.ascii_uppercase, "I": string.digits}
@@ -97,7 +107,7 @@ class LeoAuthTests(unittest.TestCase):
             for flags in itertools.permutations("LUI", count):
                 for length in range(3, 31):
                     with self.subTest(flags=flags, length=length):
-                        secret = f":{LEO_SECRET}:{LEO_RAK}:{''.join(flags)}{length}:"
+                        secret = make_leo_credential(f"{''.join(flags)}{length}")
                         password = leoauth.leo.at(secret, 1700000000)
                         self.assertEqual(len(password), length)
                         self.assertTrue(set(password) <= set(''.join(criteria[f] for f in flags)))
@@ -107,27 +117,35 @@ class LeoAuthTests(unittest.TestCase):
         for a in range(32, 129, 8):
             for b in range(32, 129, 8):
                 secret = leoauth.leo.generate_secret(secret_length=a, rak_length=b)
-                _, key, rak, policy, _ = secret.split(":")
+                _, key, rak, policy, interval, epoch, checksum, _ = secret.split(":")
+                self.assertEqual((interval, epoch), ("30", "0"))
+                self.assertEqual(secret, make_leo_credential(policy, secret=key, rak=rak))
                 self.assertEqual((len(key), len(rak)), (a, b))
                 self.assertNotEqual(key, rak)
                 self.assertEqual(policy, "UI6")
                 self.assertTrue(leoauth.leo.validate_secret(secret))
                 self.assertEqual(len(leoauth.leo.at(secret, 59)), 6)
+                self.assertTrue(leoauth.auto_verify(secret, leoauth.leo.at(secret, 59), timestamp=59))
 
     def test_invalid_generation_parameters(self):
         for parameters in ({"length": 2}, {"length": 31}, {"length": True}, {"secret_length": 33},
                            {"rak_length": 136}, {"rak_length": 16}, {"integers": 1},
+                           {"interval": 9}, {"interval": 31536001}, {"interval": True},
+                           {"interval": 30.0}, {"interval": "30"}, {"epoch": -1},
+                           {"epoch": True}, {"epoch": 0.0}, {"epoch": "0"}, {"epoch": 253402300800},
                            {"lower_case_letters": False, "upper_case_letters": False, "integers": False}):
             with self.assertRaises((ValueError, TypeError)):
                 leoauth.leo.generate_secret(**parameters)
 
     def test_invalid_credentials(self):
         values = (None, "", OTP_SECRET, LEO_CREDENTIAL[1:], LEO_CREDENTIAL[:-1], LEO_CREDENTIAL + ":",
-                  f":{LEO_SECRET}:{LEO_SECRET}:LUI16:", f":{LEO_SECRET.lower()}:{LEO_RAK}:LUI16:",
-                  f":{LEO_SECRET}A:{LEO_RAK}:LUI16:", f":{LEO_SECRET}:{LEO_RAK}:LLI16:",
-                  f":{LEO_SECRET}:{LEO_RAK}:X16:", f":{LEO_SECRET}:{LEO_RAK}:L2:",
-                  f":{LEO_SECRET}:{LEO_RAK}:I31:", f":{LEO_SECRET}:{LEO_RAK}:L03:",
-                  f":{LEO_SECRET}:{LEO_RAK}:16:", ":" * 100000)
+                  make_leo_credential(secret=LEO_SECRET, rak=LEO_SECRET),
+                  make_leo_credential(secret=LEO_SECRET.lower()),
+                  make_leo_credential(secret=LEO_SECRET + "A"),
+                  *(make_leo_credential(policy) for policy in ("LLI16", "X16", "L2", "I31", "L03", "16")),
+                  *(make_leo_credential(interval=interval) for interval in (9, 31536001, "030", "+30", "３０")),
+                  *(make_leo_credential(epoch=epoch) for epoch in (-1, "00", "-0", "０", 253402300800)),
+                  f":{LEO_SECRET}:{LEO_RAK}:LUI16:", ":" * 100000)
         for value in values:
             self.assertFalse(leoauth.leo.validate_secret(value))
             with self.assertRaises((ValueError, TypeError)):
@@ -144,14 +162,87 @@ class LeoAuthTests(unittest.TestCase):
         self.assertEqual((uri.scheme, uri.netloc), ("leoauth", "rak"))
         self.assertEqual(unquote(uri.path[1:]), "Example Co:a/b + @test")
         self.assertEqual(parse_qs(uri.query), {"secret": [LEO_CREDENTIAL], "algorithm": ["SHA256"],
-                         "version": ["1"], "period": ["30"], "issuer": ["Example Co"]})
+                         "version": ["1"], "period": ["30"], "epoch": ["0"], "issuer": ["Example Co"]})
 
     def test_determinism_and_no_global_prng_mutation(self):
         before = random.getstate()
         with ThreadPoolExecutor(max_workers=8) as executor:
             values = list(executor.map(lambda _: leoauth.leo.at(LEO_CREDENTIAL, 59), range(64)))
-        self.assertEqual(set(values), {"hgi1jIVXuB5twQZA"})
+        self.assertEqual(set(values), {"6scA6l75RRpGkl9B"})
         self.assertEqual(before, random.getstate())
+
+
+    def test_custom_interval_and_epoch_vectors(self):
+        vectors = [(10, 0, 10, "Hi6nSt1NcDjxeXrW"),
+                   (31536000, 0, 31536000, "w72tybq9nwEryPIC"),
+                   (864000, 1700000000, 1700000000, "F2Ny51KbOgnLd03k"),
+                   (864000, 1700000000, 1700863999, "F2Ny51KbOgnLd03k"),
+                   (864000, 1700000000, 1700864000, "3mhbHzCDu3Qmx4LS")]
+        for interval, epoch, timestamp, expected in vectors:
+            with self.subTest(interval=interval, epoch=epoch, timestamp=timestamp):
+                secret = make_leo_credential(interval=interval, epoch=epoch)
+                self.assertEqual(leoauth.leo.at(secret, timestamp), expected)
+                self.assertTrue(leoauth.auto_verify(secret, expected, timestamp=timestamp))
+
+    def test_custom_timecode_and_valid_window(self):
+        for interval in (10, 30, 60, 864000, 31536000):
+            for epoch in (0, 1700000000):
+                with self.subTest(interval=interval, epoch=epoch):
+                    secret = make_leo_credential(interval=interval, epoch=epoch)
+                    # Use a fixed clock and an entire rotation interval, not a 30-second step.
+                    start = epoch + 2 * interval
+                    current = leoauth.leo.at(secret, start)
+                    previous = leoauth.leo.at(secret, start - interval)
+                    following = leoauth.leo.at(secret, start + interval)
+                    with patch("time.time", return_value=start + interval - 0.001):
+                        self.assertEqual(leoauth.leo.now(secret), current)
+                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, current), 2)
+                        self.assertIsNone(leoauth.leo.verify_and_get_timecode(secret, previous))
+                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, previous, 1), 1)
+                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, following, 1), 3)
+                    with patch("time.time", return_value=epoch):
+                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, leoauth.leo.at(secret, epoch), 2), 0)
+                    if epoch:
+                        with self.assertRaises(ValueError):
+                            leoauth.leo.at(secret, epoch - 1)
+
+    def test_checksum_and_timing_fields(self):
+        secret = make_leo_credential(interval=864000, epoch=1700000000)
+        # Modify a field without updating the checksum.
+        for changed in (secret.replace(":864000:", ":864001:"),
+                        secret.replace(":1700000000:", ":1700000001:"),
+                        secret.replace(":LUI16:", ":LUI17:"),
+                        secret[:-2] + ("0" if secret[-2] != "0" else "1") + ":"):
+            self.assertFalse(leoauth.leo.validate_secret(changed))
+            with self.assertRaises(ValueError):
+                leoauth.auto_verify(changed, "A" * 16)
+        query = parse_qs(urlparse(leoauth.leo.provisioning_uri(secret, "Example")).query)
+        self.assertEqual(query["secret"], [secret])
+        self.assertEqual(query["period"], ["864000"])
+        self.assertEqual(query["epoch"], ["1700000000"])
+
+    def test_credential_length_boundaries(self):
+        minimum = make_leo_credential("I3", 10)
+        self.assertEqual(len(minimum), 84)
+        self.assertTrue(leoauth.leo.validate_secret(minimum))
+        maximum = make_leo_credential("LUI30", 31536000, 253402300799,
+                                      base64.b32encode(bytes(range(80))).decode(),
+                                      base64.b32encode(bytes(range(80, 160))).decode())
+        self.assertEqual(len(maximum), 296)
+        with patch("time.time", return_value=253402300799):
+            self.assertTrue(leoauth.leo.validate_secret(maximum))
+            password = leoauth.leo.now(maximum)
+            self.assertTrue(leoauth.auto_verify(maximum, password))
+            self.assertEqual(leoauth.leo.verify_and_get_timecode(maximum, password, 2), 0)
+
+    def test_timing_policy_binding(self):
+        # These credentials have equal timecodes (zero), but different timing policies.
+        timestamp = 1700000000
+        a = make_leo_credential(interval=30, epoch=timestamp)
+        b = make_leo_credential(interval=60, epoch=timestamp)
+        c = make_leo_credential(interval=30, epoch=timestamp - 1)
+        passwords = {leoauth.leo.at(secret, timestamp) for secret in (a, b, c)}
+        self.assertEqual(len(passwords), 3)
 
 
 class SharedTests(unittest.TestCase):
@@ -196,11 +287,11 @@ class SharedTests(unittest.TestCase):
 
     def test_colliding_codes_choose_latest_timecode(self):
         # A real adjacent-window collision using a deliberately weak test policy.
-        secret = f":{LEO_SECRET}:{LEO_RAK}:I3:"
-        self.assertEqual(leoauth.leo.at(secret, 921 * 30), "129")
-        self.assertEqual(leoauth.leo.at(secret, 922 * 30), "129")
-        with patch("time.time", return_value=921 * 30):
-            self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, "129", valid_window=1), 922)
+        secret = make_leo_credential("I3")
+        self.assertEqual(leoauth.leo.at(secret, 87 * 30), "918")
+        self.assertEqual(leoauth.leo.at(secret, 88 * 30), "918")
+        with patch("time.time", return_value=87 * 30):
+            self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, "918", valid_window=1), 88)
         # The application must store/check the returned timecode atomically.
 
     def test_auto_verify_invalid_secret_and_no_fallback(self):
@@ -209,7 +300,7 @@ class SharedTests(unittest.TestCase):
         for secret in ("not base32", LEO_CREDENTIAL[:-1], ":" * 1000):
             with self.assertRaises(ValueError):
                 leoauth.auto_verify(secret, "123456")
-        with patch.object(leoauth.otp, "verify", side_effect=AssertionError("wrong module")):
+        with patch("leoauth._OTP.verify.verify_otp_func", side_effect=AssertionError("wrong module")):
             self.assertFalse(leoauth.auto_verify(LEO_CREDENTIAL, "000000", timestamp=59))
 
     def test_invalid_provisioning_labels(self):
