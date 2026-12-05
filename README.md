@@ -25,7 +25,7 @@ LeoAuth operates locally, eliminating the need for dedicated authentication serv
 
 ## LeoAuth vs. Traditional TOTP
 |            Feature           |       Traditional TOTP       |            LeoAuth              |
-|------------------------------|------========----------------|---------------------------------|
+|------------------------------|------------------------------|---------------------------------|
 | Password length              | Typically 6–8 digits         | Custom: 3–30 characters         |
 | Numeric characters           | Yes                          | Yes                             |
 | Uppercase letters            | No                           | Yes                             |
