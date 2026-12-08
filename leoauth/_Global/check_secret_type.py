@@ -124,7 +124,7 @@ def _validate_leoauth_secret_func (secret: str) -> (bool):
         raise ValueError("RAK is an invalid Base32 encoding") from None
 
     # Check if the password type follows the required format.
-    passwordTypeMatch = re.fullmatch(r"([LIU]{1,3})([3-9]|[12][0-9]|30)", passwordType)
+    passwordTypeMatch = re.fullmatch(r"([LUIS]{1,4})([3-9]|[12][0-9]|30)", passwordType)
 
     # Check if the password does not follow the correct format.
     if (not passwordTypeMatch):

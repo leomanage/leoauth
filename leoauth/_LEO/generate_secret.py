@@ -1,6 +1,6 @@
 import secrets, time, hashlib
 
-def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, length: int = 6, interval: int = 30, epoch: int = 0) -> (str):
+def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, special: bool = False, length: int = 6, interval: int = 30, epoch: int = 0) -> (str):
     """
     This function is meant to create a LeoAuth secret.
 
@@ -18,6 +18,9 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
 
     :param integers: If the password policy requires integers.
     :type integers: bool
+
+    :param special: If the password policy requires special characters.
+    :type special: bool
 
     :param length: The length of the generated password. Must be between 3 and 30 characters.
     :type length: int
@@ -51,13 +54,13 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
         raise ValueError("RAK length must be between 32-128 characters and divisible by 8")
 
     # Check if the password policy types are booleans.
-    if (not all(isinstance(policy, bool) for policy in (lower_case_letters, upper_case_letters, integers))):
+    if (not all(isinstance(policy, bool) for policy in (lower_case_letters, upper_case_letters, integers, special))):
 
         # Return an error.
         raise TypeError("Password policy types must be booleans")
 
     # Check if no password policy types are given.
-    if (not lower_case_letters and not upper_case_letters and not integers):
+    if (not lower_case_letters and not upper_case_letters and not integers and not special):
 
         # Return an error.
         raise ValueError("At least one type of password policy needs to be allowed")
@@ -115,6 +118,12 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
 
         # Append the integer requirment.
         passwordCharacterRequirmentList.append('I')
+
+    # Check if the password policy requires special characters.
+    if (special):
+
+        # Append the integer requirment.
+        passwordCharacterRequirmentList.append('S')
 
     # Create the password character policy requirment.
     passwordCharacterRequirment = ''.join(passwordCharacterRequirmentList)

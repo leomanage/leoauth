@@ -19,10 +19,10 @@ def parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int, int, 
     secretParts = secret[1:-1].split(":")
 
     # Extract the components.
-    secretKey, RAK, passwordType, interval, epoch = secretParts
+    secretKey, RAK, passwordType, interval, epoch, _ = secretParts
 
     # Check if the password type follows the required format.
-    passwordTypeMatch = re.fullmatch(r"([LIU]{1,3})([3-9]|[12][0-9]|30)", passwordType)
+    passwordTypeMatch = re.fullmatch(r"([LIUS]{1,4})([3-9]|[12][0-9]|30)", passwordType)
 
     # Extract the password character requirements.
     passwordCharacters = passwordTypeMatch.group(1)
@@ -33,6 +33,12 @@ def parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int, int, 
     # Decode the Base32 components.
     decodedSecretKey = base64.b32decode(secretKey)
     decodedRAK = base64.b32decode(RAK)
+
+    # Convert the interval into an integer.
+    interval = int(interval)
+
+    # Convert the epoch into an integer.
+    epoch = int(epoch)
 
     # Return the decoded components and password policy.
     return decodedSecretKey, decodedRAK, passwordType, passwordCharacters, passwordLength, interval, epoch
@@ -99,7 +105,8 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
     passwordCriteria = {
         "L": string.ascii_lowercase,
         "U": string.ascii_uppercase,
-        "I": string.digits
+        "I": string.digits,
+        "S": "!@#$%^&*()-_=+.,?"
     }
 
     # Build the allowed character set.

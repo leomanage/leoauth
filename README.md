@@ -15,6 +15,7 @@ LeoAuth is an authentication library designed for developers, individuals and en
 - Standard TOTP authentication compatible with Google Authenticator.
 - Custom LeoAuth time-based password generation using HMAC-SHA256.
 - Configurable password lengths from 3 to 30 characters.
+- Customizable password character sets, including lowercase letters, uppercase letters, digits and special characters.
 - Credential-specific password complexity policies.
 - Configurable password rotation intervals and custom epochs.
 - Configurable past-interval verification.
@@ -35,6 +36,7 @@ LeoAuth is an authentication library designed for developers, individuals and en
 | Numeric characters           | Yes                          | Yes                             |
 | Uppercase letters            | No                           | Yes                             |
 | Lowercase letters            | No                           | Yes                             |
+| Special characters           | No                           | Yes                             |
 | Custom complexity            | No                           | Yes                             |
 | Rotation interval            | Typically 30 seconds         | 10 seconds to 365 days          |
 | Rotation starting point      | Typically Unix epoch         | Credential-specific timestamp   |
@@ -54,21 +56,21 @@ pip install leoauth
 Docs is available at: https://docs.leomanage.com/leoauth
 
 LeoAuth credentials uses the custom secret form: `:SECRETKEY:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`. Each key is independently generated,
-32–128 Base32 characters (divisible by eight). `L`, `U` and `I` denote required
-lowercase letters, uppercase letters and digits. Password length is then provided. Custom intervals
+32–128 Base32 characters (divisible by eight). `L`, `U`, `I`, and `S` denote required
+lowercase letters, uppercase letters, digits, and special characters. Password length is then provided. Custom intervals
 can be provided in seconds. Norms and defaults are 30 seconds; however, from 10 seconds and up
 to 31536000 seconds can be provided, which is one year. Epoch can also be set in unix timestamp. Norms and defaults are 0.
 Checksum is added to make sure the secret was not accidentally malformed.
-Example secret: `:ZNWJED7DYSQHTHG2NN3GKX2Z57DUM3IN:K7XQW4MZ2N6YHTR5VJ3DPSAEUBGCF4KL:LUI16:864000:1796461200:9c58e274:`
+Example secret: `:4AZ6TCSVBNKQZF4HGPORROSYBAVZA2LW:XD2BCR7KLOWW7ZJCKOCARLX24TR6GU3Y:LUIS6:864000:1796461200:50498856:`
 Definition: `:SECRETKEY:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`
-|   Component  |                       Description                        |
-|--------------|----------------------------------------------------------|
-|  Secret key  | 32 Base32 characters                                     |
-|      RAK     | 32 Base32 characters                                     |
-|    `LUI16`   | 16 characters containing lowercase, uppercase and digits |
-|   `864000`   | Rotation interval of 10 days                             |
-| `1796461200` | Custom starting Unix timestamp                           |
-|  `9c58e274`  | Checksum of the entire secret                            |
+|   Component  |                                 Description                                  |
+|--------------|------------------------------------------------------------------------------|
+|  Secret key  | 32 Base32 characters                                                         |
+|      RAK     | 32 Base32 characters                                                         |
+|    `LUIS6`   | 6 characters containing lowercase, uppercase, digits, and special characters |
+|   `864000`   | Rotation interval of 10 days                                                 |
+| `1796461200` | Custom starting Unix timestamp                                               |
+|  `50498856`  | Checksum of the entire secret                                                |
 
 ## How It Works
 LeoAuth uses a shared secret and the current time window to generate deterministic, time-based passwords.
@@ -89,7 +91,7 @@ Production integrations must:
 - Use TLS, synchronized system clocks and account-based rate limiting.
 - Implement replay protection using `return_timecode=True` and atomically track the last accepted timecode per credential. `None` indicates failed verification; `0` is a valid timecode.
 - Keep `past_interval` as low as possible. The default is `0`.
-- Enforce strong password policies. For LeoAuth, prefer at least 16 characters with all three character categories enabled.
+- Enforce strong password policies. For LeoAuth, prefer at least 16 characters with all four character categories enabled.
 - Store recovery codes securely and enforce single-use verification.
 - Use phishing-resistant authentication where required, as neither authentication mechanism prevents real-time phishing.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Added support for special characters in LeoAuth password policies.
+- Fixed interval and epoch parsing issues.
+
 ## 0.2.0
 
 - Added support for verifying passwords against up to 10 past intervals.
