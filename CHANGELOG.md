@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Fixed package distribution to include the `_Global` module.
+
 ## 0.2.1
 
 - Added support for special characters in LeoAuth password policies.
