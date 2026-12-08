@@ -1,3 +1,3 @@
 """
-Internal implementation of LeoAuth RAK authentication.
+Internal implementation of LeoAuth authentication.
 """
