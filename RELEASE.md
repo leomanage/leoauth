@@ -4,11 +4,10 @@
 
 Update the version in `pyproject.toml` and document the changes in `CHANGELOG.md`.
 
-## 2. Test and Build
+## 2. Build and Validate
 
 ```bash
 python -m pip install --upgrade build twine
-python -m unittest discover -s tests -v
 python -m build
 python -m twine check --strict dist/*
 ```
