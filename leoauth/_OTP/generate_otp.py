@@ -1,47 +1,29 @@
-import base64, time, hmac, hashlib, re, binascii
-
+from leoauth._Global.check_secret_type import _validate_totp_secret_func
+import base64, time, hmac, hashlib
 
 def _decode_secret_func (secret: str) -> (bytes):
-    """ Decode and validate the Base32 secret used for standard TOTP. """
+    """
+    Decode and validate the Base32 secret used for standard TOTP.
+    
+    :param secret: The Base32 secret used to generate the OTP.
+    :type secret: str
 
-    # Check if the provided secret is a string.
-    if (not isinstance(secret, str)):
-        raise TypeError("Secret must be a string")
+    :return: The raw bytes of the secret.
+    :rtype: bytes
+    """
 
-    # Bound the provided secret before decoding it.
-    if (not 16 <= len(secret) <= 128):
-        raise ValueError("Invalid OTP secret length")
-
-    # Check if the secret contains only Base32 characters and trailing padding.
-    if (not re.fullmatch(r"[A-Za-z2-7]+={0,6}", secret)):
-        raise ValueError("Invalid Base32 secret")
+    # Check if the secret is valid.
+    _validate_totp_secret_func(secret=secret)
 
     # Normalize the secret and calculate the required padding.
     unpaddedSecret = secret.rstrip("=").upper()
     paddedSecret = unpaddedSecret + "=" * ((8 - len(unpaddedSecret) % 8) % 8)
 
-    # Check if the provided padding is correct.
-    if ("=" in secret and secret.upper() != paddedSecret):
-        raise ValueError("Invalid Base32 padding")
-
     # Decode the Base32 secret.
-    try:
-        decodedSecret = base64.b32decode(paddedSecret)
-
-    except (ValueError, binascii.Error):
-        raise ValueError("Invalid Base32 secret") from None
-
-    # Check if the secret uses canonical Base32 encoding.
-    if (base64.b32encode(decodedSecret).decode("ascii") != paddedSecret):
-        raise ValueError("Invalid Base32 encoding")
-
-    # Retain support for legacy 80-bit secrets.
-    if (len(decodedSecret) < 10):
-        raise ValueError("Secrets must be at least 80 bits")
+    decodedSecret = base64.b32decode(paddedSecret)
 
     # Return the decoded secret.
     return decodedSecret
-
 
 def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (str):
     """
@@ -62,17 +44,30 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
 
     # Check if a timestamp was provided.
     if (timestamp is None):
+
+        # Set the current timestamp.
         timestamp = time.time()
 
-    # Check if the timestamp is valid.
+    # Check if the timestamp is of a valid type.
     if (not isinstance(timestamp, (int, float)) or isinstance(timestamp, bool)):
+
+        # Raise an error.
         raise TypeError("Timestamp must be an integer or float")
 
+    # Check if the timestamp is valid.
     if (not 0 <= timestamp < 253402300800):
+
+        # Raise an error.
         raise ValueError("Invalid timestamp")
 
-    # Calculate the current 30-second time window.
-    currentTime = int(timestamp) // 30
+    # Calculate the requested 30-second time window.
+    currentTime = (int(timestamp) // 30)
+
+    # Check if the calculated time window is valid.
+    if (currentTime < 0):
+
+        # Raise an error.
+        raise ValueError("Invalid time window")
 
     # Convert the time window into bytes.
     timeBytes = currentTime.to_bytes(8, 'big')
@@ -105,6 +100,8 @@ def generate_otp_at_func (secret: str, timestamp: int | float) -> (str):
     
     # Check if a timestamp was provided.
     if (timestamp is None):
+
+        # Raise an error.
         raise TypeError("Timestamp must be an integer or float")
 
     # Return the generated OTP.

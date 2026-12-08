@@ -1,4 +1,4 @@
-include README.md LICENSE NOTICE SECURITY.md CHANGELOG.md AUDIT.md RELEASE.md
+include README.md LICENSE NOTICE SECURITY.md CHANGELOG.md RELEASE.md
 recursive-include tests *.py
 prune build
 prune dist

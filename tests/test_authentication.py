@@ -34,25 +34,29 @@ class TOTPTests(unittest.TestCase):
                 self.assertTrue(leoauth.otp.verify(OTP_SECRET, expected, timestamp=timestamp))
                 self.assertTrue(leoauth.auto_verify(secret=OTP_SECRET, otp=expected, timestamp=timestamp))
 
-    def test_padding_and_case(self):
-        for size in range(10, 81):
+    def test_canonical_base32(self):
+        for size in range(16, 81):
             with self.subTest(size=size):
                 padded = base64.b32encode(bytes(range(size))).decode("ascii")
                 unpadded = padded.rstrip("=")
-                expected = leoauth.otp.at(padded, 59)
-                for value in (padded, unpadded, padded.lower(), unpadded.lower()):
-                    self.assertTrue(leoauth.otp.validate_secret(value))
-                    self.assertEqual(leoauth.otp.at(value, 59), expected)
-                    self.assertTrue(leoauth.otp.verify(value, expected, timestamp=59))
+                expected = leoauth.otp.at(unpadded, 59)
+                self.assertTrue(leoauth.otp.validate_secret(unpadded))
+                self.assertTrue(leoauth.otp.verify(unpadded, expected, timestamp=59))
+                for value in {padded, padded.lower(), unpadded.lower()} - {unpadded}:
+                    with self.assertRaises(ValueError):
+                        leoauth.otp.validate_secret(value)
+                    with self.assertRaises(ValueError):
+                        leoauth.otp.at(value, 59)
 
     def test_invalid_secrets(self):
         noncanonical = base64.b32encode(bytes(16)).decode("ascii").rstrip("=")[:-1] + "B"
         partial_padding = base64.b32encode(bytes(16)).decode("ascii")[:-1]
-        for value in (None, b"A" * 32, "", "A" * 15, "A" * 136, "A" * 31 + "1",
+        for value in (None, b"A" * 32, "", "A" * 15, "A" * 304, "A" * 31 + "1",
                       "A" * 32 + "=", "A" * 32 + "\n", "é" * 32,
                       noncanonical, partial_padding, ":" * 1000):
             with self.subTest(value_type=type(value)):
-                self.assertFalse(leoauth.otp.validate_secret(value))
+                with self.assertRaises((ValueError, TypeError)):
+                    leoauth.otp.validate_secret(value)
                 with self.assertRaises((ValueError, TypeError)):
                     leoauth.otp.at(value, 59)
 
@@ -69,10 +73,10 @@ class TOTPTests(unittest.TestCase):
         for otp in (None, 123456, b"123456", True, [], "１２３４５６", "12345", "1234567", "ABCDEF", "12345\n"):
             with self.subTest(value_type=type(otp)):
                 self.assertFalse(leoauth.otp.verify(OTP_SECRET, otp))
-                self.assertIsNone(leoauth.otp.verify_and_get_timecode(OTP_SECRET, otp))
+                self.assertIsNone(leoauth.otp.verify(OTP_SECRET, otp, return_timecode=True))
 
     def test_otp_provisioning_uri(self):
-        secret = base64.b32encode(bytes(range(16))).decode("ascii").lower()
+        secret = base64.b32encode(bytes(range(16))).decode("ascii").rstrip("=")
         uri = urlparse(leoauth.otp.provisioning_uri(secret, "a/b + @test", "Example Co"))
         self.assertEqual((uri.scheme, uri.netloc), ("otpauth", "totp"))
         self.assertEqual(unquote(uri.path[1:]), "Example Co:a/b + @test")
@@ -147,14 +151,15 @@ class LeoAuthTests(unittest.TestCase):
                   *(make_leo_credential(epoch=epoch) for epoch in (-1, "00", "-0", "０", 253402300800)),
                   f":{LEO_SECRET}:{LEO_RAK}:LUI16:", ":" * 100000)
         for value in values:
-            self.assertFalse(leoauth.leo.validate_secret(value))
+            with self.assertRaises((ValueError, TypeError)):
+                leoauth.leo.validate_secret(value)
             with self.assertRaises((ValueError, TypeError)):
                 leoauth.leo.at(value, 59)
 
     def test_invalid_passwords(self):
         for password in (None, 123456, b"ABCDEF", [], "A!b", "éab", "ab", "a" * 31, "ab\n"):
             self.assertFalse(leoauth.leo.verify(LEO_CREDENTIAL, password))
-            self.assertIsNone(leoauth.leo.verify_and_get_timecode(LEO_CREDENTIAL, password))
+            self.assertIsNone(leoauth.leo.verify(LEO_CREDENTIAL, password, return_timecode=True))
         self.assertFalse(leoauth.leo.verify(LEO_CREDENTIAL, "A" * 16, timestamp=0))
 
     def test_leo_provisioning_uri(self):
@@ -184,7 +189,7 @@ class LeoAuthTests(unittest.TestCase):
                 self.assertEqual(leoauth.leo.at(secret, timestamp), expected)
                 self.assertTrue(leoauth.auto_verify(secret, expected, timestamp=timestamp))
 
-    def test_custom_timecode_and_valid_window(self):
+    def test_custom_timecode_and_past_interval(self):
         for interval in (10, 30, 60, 864000, 31536000):
             for epoch in (0, 1700000000):
                 with self.subTest(interval=interval, epoch=epoch):
@@ -196,12 +201,12 @@ class LeoAuthTests(unittest.TestCase):
                     following = leoauth.leo.at(secret, start + interval)
                     with patch("time.time", return_value=start + interval - 0.001):
                         self.assertEqual(leoauth.leo.now(secret), current)
-                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, current), 2)
-                        self.assertIsNone(leoauth.leo.verify_and_get_timecode(secret, previous))
-                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, previous, 1), 1)
-                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, following, 1), 3)
+                        self.assertEqual(leoauth.leo.verify(secret, current, return_timecode=True), 2)
+                        self.assertIsNone(leoauth.leo.verify(secret, previous, return_timecode=True))
+                        self.assertEqual(leoauth.leo.verify(secret, previous, past_interval=1, return_timecode=True), 1)
+                        self.assertIsNone(leoauth.leo.verify(secret, following, past_interval=1, return_timecode=True))
                     with patch("time.time", return_value=epoch):
-                        self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, leoauth.leo.at(secret, epoch), 2), 0)
+                        self.assertEqual(leoauth.leo.verify(secret, leoauth.leo.at(secret, epoch), past_interval=2, return_timecode=True), 0)
                     if epoch:
                         with self.assertRaises(ValueError):
                             leoauth.leo.at(secret, epoch - 1)
@@ -213,7 +218,8 @@ class LeoAuthTests(unittest.TestCase):
                         secret.replace(":1700000000:", ":1700000001:"),
                         secret.replace(":LUI16:", ":LUI17:"),
                         secret[:-2] + ("0" if secret[-2] != "0" else "1") + ":"):
-            self.assertFalse(leoauth.leo.validate_secret(changed))
+            with self.assertRaises(ValueError):
+                leoauth.leo.validate_secret(changed)
             with self.assertRaises(ValueError):
                 leoauth.auto_verify(changed, "A" * 16)
         query = parse_qs(urlparse(leoauth.leo.provisioning_uri(secret, "Example")).query)
@@ -233,7 +239,7 @@ class LeoAuthTests(unittest.TestCase):
             self.assertTrue(leoauth.leo.validate_secret(maximum))
             password = leoauth.leo.now(maximum)
             self.assertTrue(leoauth.auto_verify(maximum, password))
-            self.assertEqual(leoauth.leo.verify_and_get_timecode(maximum, password, 2), 0)
+            self.assertEqual(leoauth.leo.verify(maximum, password, past_interval=2, return_timecode=True), 0)
 
     def test_timing_policy_binding(self):
         # These credentials have equal timecodes (zero), but different timing policies.
@@ -269,30 +275,41 @@ class SharedTests(unittest.TestCase):
                 self.assertTrue(module.verify(secret, module.now(secret)))
                 self.assertTrue(leoauth.auto_verify(secret, module.now(secret)))
 
-    def test_timecode_and_valid_window(self):
+    def test_timecode_and_past_interval(self):
         for module, secret in ((leoauth.otp, OTP_SECRET), (leoauth.leo, LEO_CREDENTIAL)):
-            with patch("time.time", return_value=300):
-                self.assertEqual(module.verify_and_get_timecode(secret, module.at(secret, 300)), 10)
-                self.assertIsNone(module.verify_and_get_timecode(secret, module.at(secret, 270)))
-                self.assertEqual(module.verify_and_get_timecode(secret, module.at(secret, 270), valid_window=1), 9)
-                self.assertEqual(module.verify_and_get_timecode(secret, module.at(secret, 330), valid_window=1), 11)
-                for window in (-1, 3, 1.0, True, None):
-                    with self.assertRaises(ValueError):
-                        module.verify_and_get_timecode(secret, module.at(secret, 300), valid_window=window)
+            timestamp = 600
+            current = module.at(secret, timestamp)
+            future = module.at(secret, timestamp + 30)
+            with patch("time.time", return_value=timestamp):
+                for verify in (module.verify, leoauth.auto_verify):
+                    self.assertIs(verify(secret, current), True)
+                    self.assertEqual(verify(secret, current, return_timecode=True), 20)
+                    self.assertIsNone(verify(secret, future, past_interval=10, return_timecode=True))
+                    for offset in range(1, 12):
+                        password = module.at(secret, timestamp - offset * 30)
+                        self.assertIsNone(verify(secret, password, past_interval=offset - 1, return_timecode=True))
+                        if offset <= 10:
+                            self.assertEqual(verify(secret, password, past_interval=offset, return_timecode=True), 20 - offset)
+                            self.assertIs(verify(secret, password, past_interval=offset), True)
+                    for window in (-1, 11, 1.0, True, None, "1"):
+                        with self.assertRaises(ValueError):
+                            verify(secret, current, past_interval=window)
+                    for option in (0, 1, None, "True"):
+                        with self.assertRaises(TypeError):
+                            verify(secret, current, return_timecode=option)
             with patch("time.time", return_value=0):
-                self.assertEqual(module.verify_and_get_timecode(secret, module.at(secret, 0), valid_window=2), 0)
-                self.assertIsNone(module.verify_and_get_timecode(secret, "000000", valid_window=2))
+                self.assertEqual(module.verify(secret, module.at(secret, 0), past_interval=10, return_timecode=True), 0)
+                self.assertIsNone(module.verify(secret, "!", past_interval=10, return_timecode=True))
             with patch("time.time", return_value=253402300799):
-                self.assertEqual(module.verify_and_get_timecode(secret, module.at(secret, 253402300799), valid_window=2), 8446743359)
+                self.assertEqual(module.verify(secret, module.at(secret, 253402300799), past_interval=10, return_timecode=True), 8446743359)
 
-    def test_colliding_codes_choose_latest_timecode(self):
+    def test_colliding_codes_choose_latest_accepted_timecode(self):
         # A real adjacent-window collision using a deliberately weak test policy.
         secret = make_leo_credential("I3")
         self.assertEqual(leoauth.leo.at(secret, 87 * 30), "918")
         self.assertEqual(leoauth.leo.at(secret, 88 * 30), "918")
-        with patch("time.time", return_value=87 * 30):
-            self.assertEqual(leoauth.leo.verify_and_get_timecode(secret, "918", valid_window=1), 88)
-        # The application must store/check the returned timecode atomically.
+        self.assertEqual(leoauth.leo.verify(secret, "918", past_interval=1, return_timecode=True, timestamp=87 * 30), 87)
+        self.assertEqual(leoauth.leo.verify(secret, "918", past_interval=1, return_timecode=True, timestamp=88 * 30), 88)
 
     def test_auto_verify_invalid_secret_and_no_fallback(self):
         with self.assertRaises(TypeError):
@@ -308,6 +325,70 @@ class SharedTests(unittest.TestCase):
             for name, issuer in ((None, None), (123, None), ("", None), ("a:b", None), ("a", 123), ("a", "b:c")):
                 with self.assertRaises((ValueError, TypeError)):
                     module.provisioning_uri(secret, name, issuer)
+
+
+class RecoveryCodeTests(unittest.TestCase):
+
+    def test_default_recovery_codes(self):
+        codes = leoauth.generate_recovery_codes()
+        self.assertEqual(len(codes), 6)
+        self.assertEqual(len(set(codes)), 6)
+        for code in codes:
+            self.assertEqual(len(code), 12)
+            for criteria in (string.digits, string.ascii_lowercase, string.ascii_uppercase):
+                self.assertTrue(any(char in criteria for char in code))
+
+    def test_recovery_code_policies(self):
+        criteria = (string.digits, string.ascii_lowercase, string.ascii_uppercase)
+        for flags in itertools.product((False, True), repeat=3):
+            if not any(flags):
+                continue
+            allowed = [chars for enabled, chars in zip(flags, criteria) if enabled]
+            for length, count in ((3, 1), (3, 12), (30, 12)):
+                with self.subTest(flags=flags, length=length, count=count):
+                    codes = leoauth.generate_recovery_codes(length, count, *flags)
+                    self.assertEqual(len(codes), count)
+                    self.assertEqual(len(set(codes)), count)
+                    for code in codes:
+                        self.assertEqual(len(code), length)
+                        self.assertTrue(set(code) <= set("".join(allowed)))
+                        self.assertTrue(all(any(char in group for char in code) for group in allowed))
+
+    def test_invalid_recovery_code_parameters(self):
+        for parameters in ({"length": 2}, {"length": 31}, {"length": True}, {"length": 12.0},
+                           {"count": 0}, {"count": 13}, {"count": True}, {"count": 6.0},
+                           {"integers": 1}, {"lower_characters": None}, {"upper_characters": "True"},
+                           {"integers": False, "lower_characters": False, "upper_characters": False}):
+            with self.assertRaises((ValueError, TypeError)):
+                leoauth.generate_recovery_codes(**parameters)
+
+
+class TimeRemainingTests(unittest.TestCase):
+
+    def test_totp_time_remaining(self):
+        for timestamp, expected in ((0, 30), (29.999, 1), (30, 30), (45, 15), (59.999, 1)):
+            with patch("time.time", return_value=timestamp):
+                self.assertEqual(leoauth.time_remaining("totp"), expected)
+
+    def test_leoauth_time_remaining(self):
+        epoch = 1700000007
+        for interval in (10, 30, 60, 864000, 31536000):
+            secret = make_leo_credential(interval=interval, epoch=epoch)
+            for offset, expected in ((0, interval), (1, interval - 1), (interval - 0.001, 1), (interval, interval)):
+                with patch("time.time", return_value=epoch + offset):
+                    self.assertEqual(leoauth.time_remaining("leoauth", secret), expected)
+            with patch("time.time", return_value=epoch - 1):
+                with self.assertRaises(ValueError):
+                    leoauth.time_remaining("leoauth", secret)
+
+    def test_invalid_time_remaining_parameters(self):
+        for value in (None, 1, "", "otp", "LEOAUTH"):
+            with self.assertRaises(ValueError):
+                leoauth.time_remaining(value)
+        for secret in (None, OTP_SECRET, "invalid"):
+            with self.assertRaises((ValueError, TypeError)):
+                leoauth.time_remaining("leoauth", secret)
+
 
 
 if __name__ == "__main__":

@@ -1,13 +1,17 @@
 # Changelog
 
-## 0.1.0 — Release candidate
+## 0.2.0
 
-- Standard six-digit, 30-second HMAC-SHA1 TOTP and custom LeoAuth RAK v1.
-- Public `otp`, `leo` and `auto_verify` interfaces; secret generation,
-  verification, timecode retrieval and provisioning URI generation.
+- Added support for verifying passwords against up to 10 past intervals.
+- Integrated timecode retrieval into the verification function using `return_timecode`.
+- Added customizable, cryptographically secure recovery code generation.
+- Added remaining time calculation until the next time window.
+- Restructured code, simplified functions and fixed consistency issues.
+- Updated documentation, README and changelog.
+
+## 0.1.0
+
+- Standard six-digit, 30-second HMAC-SHA1 TOTP and custom LeoAuth.
+- Public `otp`, `leo` and `auto_verify` interfaces; secret generation, verification, timecode retrieval and provisioning URI generation.
 - Consistent credential parsing, Base32 validation and timestamp boundaries.
-- Regression tests covering RFC 6238 vectors and existing RAK v1 behavior.
 - PyPI build metadata, distribution manifest and licensing documentation.
-
-No changes to the audited authentication algorithms are introduced by packaging.
-This is a proposed initial package version; no public release is implied.

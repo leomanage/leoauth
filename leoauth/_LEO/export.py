@@ -1,4 +1,4 @@
-from leoauth._LEO.generate_otp import _parse_secret_func
+from leoauth._LEO.generate_otp import parse_secret_func
 from urllib.parse import quote, urlencode
 
 def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) -> (str):
@@ -19,14 +19,18 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
     """
 
     # Validate and extract the LeoAuth credential components.
-    _, _, _, _, _, interval, epoch = _parse_secret_func(secret)
+    _, _, _, _, _, interval, epoch = parse_secret_func(secret)
 
     # Check if the account name and issuer have valid types.
     if (not isinstance(name, str) or (issuer is not None and not isinstance(issuer, str))):
+
+        # Raise an error.
         raise TypeError("Account name and issuer must be strings")
 
     # Check if the account name was provided.
     if (not name or ":" in name):
+
+        # Raise an error.
         raise ValueError("Invalid account name")
 
     # Create the account label.
@@ -46,6 +50,8 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
 
         # Validate the issuer.
         if (":" in issuer):
+
+            # Raise an error.
             raise ValueError("Invalid issuer")
 
         # Set the issuer.

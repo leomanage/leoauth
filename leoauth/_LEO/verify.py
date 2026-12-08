@@ -1,7 +1,8 @@
-from leoauth._LEO.generate_otp import generate_otp_func, generate_otp_at_func, _parse_secret_func
-import hmac, time, re
+from leoauth._LEO.generate_otp import generate_otp_func, parse_secret_func
+from leoauth._Global.check_secret_type import _validate_leoauth_secret_func
+import hmac, re, time
 
-def verify_otp_func (secret: str, otp: str, timestamp: int | float | None = None) -> (bool):
+def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, timestamp: int | float | None = None) -> (bool | int | None):
     """
     This function is meant to verify the provided LeoAuth password.
 
@@ -11,106 +12,93 @@ def verify_otp_func (secret: str, otp: str, timestamp: int | float | None = None
     :param otp: The provided LeoAuth password.
     :type otp: str
 
+    :param past_interval: The amount of past intervals to check against the time.
+    :type past_interval: int
+
+    :param return_timecode: Whether to return the matching timecode.
+    :type return_timecode: bool
+
     :param timestamp: An optional Unix timestamp used to generate the password.
     :type timestamp: int | float | None
 
-    :return: Whether the password is valid.
-    :rtype: bool
+    :return: Whether the OTP is valid, or the matching timecode or None.
+    :rtype: bool | int | None
     """
 
-    # Check if the secret is valid.
-    if (not validate_secret_func(secret)):
-        raise ValueError("Invalid LeoAuth secret")
+    # Validate the secret.
+    _validate_leoauth_secret_func(secret=secret)
+
+    # Extract the interval and epoch from the LeoAuth secret.
+    _, _, _, _, _, interval, epoch = parse_secret_func(secret)
+
+    # Check if the return timecode parameter is valid.
+    if (type(return_timecode) is not bool):
+
+        # Raise an error.
+        raise TypeError("Return timecode must be a boolean")
 
     # Check if the provided password is validly formatted.
-    if (not isinstance(otp, str)):
-        return False
+    if (not isinstance(otp, str) or not re.fullmatch(r"[A-Za-z0-9]{3,30}", otp)):
 
-    if (not re.fullmatch(r"[A-Za-z0-9]{3,30}", otp)):
-        return False
+        # Return the failed verification result.
+        return None if return_timecode else False
 
-    # Generate the current LeoAuth password.
-    currentOTP = generate_otp_func(secret=secret, timestamp=timestamp)
+    # Check if a timestamp was provided.
+    if (timestamp is None):
 
-    # Securely compare the provided password.
-    return hmac.compare_digest(currentOTP, otp)
+        # Set the current timestamp.
+        timestamp = time.time()
 
-def verify_and_get_timecode_func (secret: str, otp: str, valid_window: int = 0) -> (int | None):
-    """
-    This function is meant to verify a LeoAuth password and return its matching timecode.
+    # Check if the timestamp is of a valid type.
+    if (not isinstance(timestamp, (int, float)) or isinstance(timestamp, bool)):
 
-    :param secret: The LeoAuth secret.
-    :type secret: str
+        # Raise an error.
+        raise TypeError("Timestamp must be an integer or float")
 
-    :param otp: The provided LeoAuth password.
-    :type otp: str
+    # Check if the timestamp is valid.
+    if (not 0 <= timestamp < 253402300800):
 
-    :param valid_window: The number of adjacent time windows to accept.
-    :type valid_window: int
+        # Raise an error.
+        raise ValueError("Invalid timestamp")
 
-    :return: The matching timecode or None.
-    :rtype: int | None
-    """
+    # Check if the timestamp is before the credential epoch.
+    if (timestamp < epoch):
 
-    # Validate and extract the LeoAuth credential components.
-    _, _, _, _, _, interval, epoch = _parse_secret_func(secret)
+        # Raise an error.
+        raise ValueError("Timestamp cannot be before the credential epoch")
 
-    # Check if the provided password is validly formatted.
-    if (not isinstance(otp, str)):
-        return None
+    # Validate the past interval.
+    if (type(past_interval) is not int or not 0 <= past_interval <= 10):
 
-    if (not re.fullmatch(r"[A-Za-z0-9]{3,30}", otp)):
-        return None
+        # Raise an error.
+        raise ValueError("Past interval must be an integer between 0 and 10")
 
-    # Check if the requested window is valid.
-    if (type(valid_window) is not int or not 0 <= valid_window <= 2):
-        raise ValueError("Valid window must be between 0 and 2")
+    # Check the current and permitted past intervals.
+    for pastInterval in range(past_interval + 1):
 
-    # Calculate the current timecode.
-    currentTimecode = (int(time.time()) - epoch) // interval
+        # Calculate the timestamp for the selected interval.
+        intervalTimestamp = int(timestamp) - (pastInterval * interval)
 
-    # Iterate through the accepted time windows.
-    for offset in range(valid_window, -valid_window - 1, -1):
+        # Check if the calculated timestamp is before the credential epoch.
+        if (intervalTimestamp < epoch):
 
-        # Calculate the timecode.
-        timecode = currentTimecode + offset
+            # Break the loop.
+            break
 
-        # Calculate the timestamp.
-        timestamp = epoch + timecode * interval
-
-        # Check if the timecode is within the supported range.
-        if (timecode < 0 or not epoch <= timestamp < 253402300800):
-            continue
-
-        # Generate the LeoAuth password for the timecode.
-        generatedOTP = generate_otp_at_func(secret, timestamp)
+        # Generate the LeoAuth password for the selected interval.
+        currentOTP = generate_otp_func(secret=secret, timestamp=intervalTimestamp)
 
         # Securely compare the provided password.
-        if (hmac.compare_digest(generatedOTP, otp)):
-            return timecode
+        if (hmac.compare_digest(currentOTP, otp)):
 
-    # Return None if verification failed.
-    return None
+            # Check if the timecode is to be returned.
+            if (return_timecode):
 
-def validate_secret_func (secret: str) -> (bool):
-    """
-    This function is meant to validate a LeoAuth secret containing
-    the secret, Rotating Authentication Key (RAK) and password type.
+                # Return the matching timecode.
+                return (intervalTimestamp - epoch) // interval
 
-    :param secret: The provided LeoAuth secret.
-    :type secret: str
+            # Return True.
+            return True
 
-    :return: Whether the LeoAuth secret is valid.
-    :rtype: bool
-    """
-
-    try:
-
-        # Validate the LeoAuth credential components.
-        _parse_secret_func(secret)
-
-    except (ValueError, TypeError):
-        return False
-
-    # Return True if all validation checks passed.
-    return True
+    # Return the failed verification result.
+    return None if return_timecode else False

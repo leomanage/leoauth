@@ -1,7 +1,8 @@
-from leoauth._OTP.generate_otp import generate_otp_func, generate_otp_at_func, _decode_secret_func
+from leoauth._Global.check_secret_type import _validate_totp_secret_func
+from leoauth._OTP.generate_otp import generate_otp_func
 import hmac, time
 
-def verify_otp_func (secret: str, otp: str, timestamp: int | float | None = None) -> (bool):
+def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, timestamp: int | float | None = None) -> (bool | int | None):
     """
     This function is meant to verify the provided OTP.
 
@@ -11,97 +12,84 @@ def verify_otp_func (secret: str, otp: str, timestamp: int | float | None = None
     :param otp: The provided OTP.
     :type otp: str
 
+    :param past_interval: The amount of past intervals to check against the time.
+    :type past_interval: int
+
+    :param return_timecode: Whether to return the matching timecode.
+    :type return_timecode: bool
+
     :param timestamp: An optional Unix timestamp used to generate the password.
     :type timestamp: int | float | None
 
-    :return: Whether the OTP is valid.
-    :rtype: bool
+    :return: Whether the OTP is valid, or the matching timecode or None.
+    :rtype: bool | int | None
     """
 
     # Check if the secret is valid.
-    if (not validate_secret_func(secret)):
-        raise ValueError("Invalid OTP secret")
+    _validate_totp_secret_func(secret=secret)
+
+    # Check if the return timecode parameter is valid.
+    if (type(return_timecode) is not bool):
+
+        # Raise an error.
+        raise TypeError("Return timecode must be a boolean")
 
     # Check if the provided OTP is validly formatted.
     if (not isinstance(otp, str) or len(otp) != 6 or not otp.isascii() or not otp.isdigit()):
-        return False
 
-    # Generate the current OTP.
-    currentOTP = generate_otp_func(secret=secret, timestamp=timestamp)
+        # Return the failed verification result.
+        return None if return_timecode else False
 
-    # Securely compare the provided OTP.
-    return hmac.compare_digest(currentOTP, otp)
+    # Check if a timestamp was provided.
+    if (timestamp is None):
 
-def verify_and_get_timecode_func (secret: str, otp: str, valid_window: int = 0) -> (int | None):
-    """
-    This function is meant to verify an OTP and return its matching timecode.
+        # Set the current timestamp.
+        timestamp = time.time()
 
-    :param secret: The Base32 secret.
-    :type secret: str
+    # Check if the timestamp is of a valid type.
+    if (not isinstance(timestamp, (int, float)) or isinstance(timestamp, bool)):
 
-    :param otp: The provided OTP.
-    :type otp: str
+        # Raise an error.
+        raise TypeError("Timestamp must be an integer or float")
 
-    :param valid_window: The number of adjacent time windows to accept.
-    :type valid_window: int
+    # Check if the timestamp is valid.
+    if (not 0 <= timestamp < 253402300800):
 
-    :return: The matching timecode or None.
-    :rtype: int | None
-    """
+        # Raise an error.
+        raise ValueError("Invalid timestamp")
 
-    # Check if the secret is valid.
-    if (not validate_secret_func(secret)):
-        raise ValueError("Invalid OTP secret")
+    # Validate the past interval.
+    if (type(past_interval) is not int or not 0 <= past_interval <= 10):
 
-    # Check if the provided OTP is validly formatted.
-    if (not isinstance(otp, str) or len(otp) != 6 or not otp.isascii() or not otp.isdigit()):
-        return None
+        # Raise an error.
+        raise ValueError("Past interval must be an integer between 0 and 10")
 
-    # Check if the requested window is valid.
-    if (type(valid_window) is not int or not 0 <= valid_window <= 2):
-        raise ValueError("Valid window must be between 0 and 2")
+    # Check the current and permitted past intervals.
+    for interval in range(past_interval + 1):
 
-    # Calculate the current timecode.
-    currentTimecode = int(time.time()) // 30
+        # Prevent negative time windows.
+        if (timestamp < interval * 30):
 
-    # Iterate through the accepted time windows.
-    for offset in range(valid_window, -valid_window - 1, -1):
+            # Break the loop.
+            break
 
-        # Calculate the timecode.
-        timecode = currentTimecode + offset
+        # Calculate the timestamp for the selected interval.
+        intervalTimestamp = timestamp - (interval * 30)
 
-        # Check if the timecode is within the supported range.
-        if (not 0 <= timecode * 30 < 253402300800):
-            continue
-
-        # Generate the OTP for the timecode.
-        generatedOTP = generate_otp_at_func(secret, timecode * 30)
+        # Generate the OTP for the selected interval.
+        currentOTP = generate_otp_func(secret=secret, timestamp=intervalTimestamp)
 
         # Securely compare the provided OTP.
-        if (hmac.compare_digest(generatedOTP, otp)):
-            return timecode
+        if (hmac.compare_digest(currentOTP, otp)):
 
-    # Return None if verification failed.
-    return None
+            # Check if the timecode is to be returned.
+            if (return_timecode):
 
-def validate_secret_func (secret: str) -> (bool):
-    """
-    This function is meant to validate a Base32 secret.
+                # Return the matching timecode.
+                return int(intervalTimestamp) // 30
 
-    :param secret: The provided secret.
-    :type secret: str
+            # Return True.
+            return True
 
-    :return: Whether the secret is valid.
-    :rtype: bool
-    """
-
-    try:
-
-        # Decode and validate the provided secret.
-        _decode_secret_func(secret)
-
-    except (ValueError, TypeError):
-        return False
-
-    # Return True if all validation checks passed.
-    return True
+    # Return the failed verification result.
+    return None if return_timecode else False
