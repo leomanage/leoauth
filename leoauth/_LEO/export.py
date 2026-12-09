@@ -1,7 +1,7 @@
 from leoauth._LEO.generate_otp import parse_secret_func
 from urllib.parse import quote, urlencode
 
-def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) -> (str):
+def export_uri_func (secret: str, name: str, issuer: str | None = None) -> (str):
     """
     This function is meant to generate a LeoAuth provisioning URI.
 
@@ -19,7 +19,7 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
     """
 
     # Validate and extract the LeoAuth credential components.
-    _, _, _, _, _, interval, epoch = parse_secret_func(secret)
+    _, _, _, _, _, _, _ = parse_secret_func(secret)
 
     # Check if the account name and issuer have valid types.
     if (not isinstance(name, str) or (issuer is not None and not isinstance(issuer, str))):
@@ -39,10 +39,6 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
     # Create the URI parameters.
     parameters = {
         "secret": secret,
-        "algorithm": "SHA256",
-        "version": 1,
-        "period": interval,
-        "epoch": epoch
     }
 
     # Check if an issuer was provided.
@@ -59,4 +55,4 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
         parameters["issuer"] = issuer
 
     # Return the provisioning URI.
-    return f"leoauth://rak/{label}?{urlencode(parameters, quote_via=quote)}"
+    return f"leoauth://leo/{label}?{urlencode(parameters, quote_via=quote)}"

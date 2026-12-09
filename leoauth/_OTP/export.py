@@ -1,7 +1,7 @@
 from leoauth._Global.check_secret_type import _validate_totp_secret_func
 from urllib.parse import quote, urlencode
 
-def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) -> (str):
+def export_uri_func (secret: str, name: str, issuer: str | None = None) -> (str):
     """
     This function is meant to generate an OTP provisioning URI.
 
@@ -38,10 +38,7 @@ def provisioning_uri_func (secret: str, name: str, issuer: str | None = None) ->
 
     # Create the URI parameters.
     parameters = {
-        "secret": secret.upper().rstrip("="),
-        "algorithm": "SHA1",
-        "digits": 6,
-        "period": 30
+        "secret": secret.upper().rstrip("=")
     }
 
     # Check if an issuer was provided.

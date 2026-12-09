@@ -7,7 +7,7 @@ def check_secret_type_func (secret: str) -> (str):
     :param secret: The LeoAuth or standard TOTP secret.
     :type secret: str
 
-    :return: The type of secret is retuned. This can be leo or totp
+    :return: The type of secret is retuned. This can be leoauth or totp
     :rtype: str
     """
 

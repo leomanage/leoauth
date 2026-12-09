@@ -25,6 +25,9 @@ from ._Global.generate_recovery_codes import generate_recovery_codes_func as gen
 # Import the time remaining.
 from ._Global.time_remaining import time_remaining_func as time_remaining
 
+# Import the uri decoder.
+from ._Global.decode_uri import decode_uri_func as decode_uri
+
 # Define the publicly accessible modules.
 __all__ = [
     "otp",
@@ -32,7 +35,7 @@ __all__ = [
     "auto_verify",
     "check_secret_type",
     "generate_recovery_codes",
-    "time_remaining"
+    "decode_uri"
 ]
 
 def auto_verify (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, timestamp: int | float | None = None) -> (bool | int | None):

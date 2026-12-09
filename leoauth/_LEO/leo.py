@@ -14,7 +14,7 @@ from .verify import verify_otp_func as verify
 from .._Global.check_secret_type import _validate_leoauth_secret_func as validate_secret
 
 # Import the credential provisioning function.
-from .export import provisioning_uri_func as provisioning_uri
+from .export import export_uri_func as export_uri
 
 # Define the publicly accessible functions.
 __all__ = [
@@ -23,5 +23,5 @@ __all__ = [
     "at",
     "verify",
     "validate_secret",
-    "provisioning_uri"
+    "export_uri"
 ]

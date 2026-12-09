@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0
+
+- Re-worked on the uri export functions for leoauth and totp.
+- Added a uri decoder and verification function.
+- Fixed code consistency.
+
 ## 0.2.2
 
 - Fixed package distribution to include the `_Global` module.
