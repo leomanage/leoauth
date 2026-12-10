@@ -37,11 +37,11 @@ def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timec
         # Raise an error.
         raise TypeError("Return timecode must be a boolean")
 
-    # Check if the provided password is validly formatted.
-    if (not isinstance(otp, str) or not re.fullmatch(r"[A-Za-z0-9]{3,30}", otp)):
+    # Check if the provided OTP is incorrectly formatted.
+    if (not isinstance(otp, str) or not re.fullmatch(r"[A-Za-z0-9!@#$%^&*()\-_=+.,?]{3,30}", otp)):
 
-        # Return the failed verification result.
-        return None if return_timecode else False
+        # Raise an error.
+        raise TypeError("Password in illegal format")
 
     # Check if a timestamp was provided.
     if (timestamp is None):

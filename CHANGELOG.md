@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Fixed bug that rejects legal password forms as illegal in password verification for leoauth.
+- Fixed error returns to be more consistent in the verify password/otp functions.
+
 ## 1.0.0
 
 - Re-worked on the uri export functions for leoauth and totp.
