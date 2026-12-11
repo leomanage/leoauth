@@ -28,6 +28,7 @@ LeoAuth is an authentication library designed for developers, individuals and en
 - Database-independent architecture.
 - Lightweight developer integration.
 - No external dependencies.
+- Optional NTP support for password generation/verification.
 
 ## LeoAuth vs. Traditional TOTP
 |            Feature           |       Traditional TOTP       |            LeoAuth              |

@@ -1,4 +1,5 @@
 from leoauth._global.check_secret_type import validate_totp_secret_func
+from leoauth._global.get_ntp_time import get_ntp_time_func
 import base64, time, hmac, hashlib
 
 def _decode_totp_secret_func (secret: str) -> (bytes):
@@ -25,12 +26,24 @@ def _decode_totp_secret_func (secret: str) -> (bytes):
     # Return the decoded secret.
     return decodedSecret
 
-def generate_totp_password_func (secret: str, timestamp: int | float | None = None) -> (str):
+def generate_totp_password_func (secret: str, ntp: bool = False, ntp_server: str = "time.cloudflare.com", ntp_timeout: float = 2.0, server_time_failover = True, timestamp: int | float | None = None) -> (str):
     """
     This function is meant to generate a 6-digit OTP compatible with Google Authenticator.
 
     :param secret: The Base32 secret used to generate the OTP.
     :type secret: str
+
+    :param ntp: If the ntp server should be used instead of the server time.
+    :type ntp: bool
+
+    :param ntp_server: The NTP server to use. Only relavant if ntp is True. Default server is ntp_server is time.cloudflare.com.
+    :type ntp_server: str
+
+    :param ntp_timeout: Amount of seconds to wait for an NTP response till failure.
+    :type ntp_timeout: float
+
+    :param server_time_failover: whether to fail back to the server time if NTP fails or if not available.
+    :type server_time_failover: bool
 
     :param timestamp: An optional Unix timestamp used to generate the OTP.
     :type timestamp: int | float | None
@@ -45,8 +58,34 @@ def generate_totp_password_func (secret: str, timestamp: int | float | None = No
     # Check if a timestamp was provided.
     if (timestamp is None):
 
-        # Set the current timestamp.
-        timestamp = time.time()
+        # Check if the NTP server is to be used.
+        if (ntp):
+
+            try:
+
+                # Call the function to grab the NTP time.
+                timestamp = get_ntp_time_func(ntp_server=ntp_server, ntp_timeout=ntp_timeout)
+
+            # Check if an exception occurred.
+            except (OSError, ValueError):
+
+                # Check if failover is set.
+                if (server_time_failover):
+
+                    # Set the current timestamp.
+                    timestamp = time.time()
+
+                # Else, return error.
+                else:
+
+                    # Raise the original error.
+                    raise
+
+        # Else, use server time.
+        else:
+
+            # Get server time.
+            timestamp = time.time()
 
     # Check if the timestamp is of a valid type.
     if (not isinstance(timestamp, (int, float)) or isinstance(timestamp, bool)):

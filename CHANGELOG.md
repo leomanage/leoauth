@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Added support for NTP server in the auto_verify function and in the core password generate functions.
+- Moved the auto_verify function to a more logical place.
+
 ## 1.1.0
 
 - Fixed a critical bug that would cause an infinite loop when creating a password with symbols.

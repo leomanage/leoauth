@@ -2,7 +2,7 @@ from leoauth._global.check_secret_type import validate_totp_secret_func
 from leoauth._totp.generate_totp_password import generate_totp_password_func
 import hmac, time
 
-def verify_totp_password_func (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, timestamp: int | float | None = None) -> (bool | int | None):
+def verify_totp_password_func (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, ntp: bool = False, ntp_server: str = "time.cloudflare.com", ntp_timeout: float = 2.0, server_time_failover = True, timestamp: int | float | None = None) -> (bool | int | None):
     """
     This function is meant to verify the provided OTP.
 
@@ -17,6 +17,18 @@ def verify_totp_password_func (secret: str, otp: str, past_interval: int = 0, re
 
     :param return_timecode: Whether to return the matching timecode.
     :type return_timecode: bool
+
+    :param ntp: If the ntp server should be used instead of the server time.
+    :type ntp: bool
+
+    :param ntp_server: The NTP server to use. Only relavant if ntp is True. Default server is ntp_server is time.cloudflare.com.
+    :type ntp_server: str
+
+    :param ntp_timeout: Amount of seconds to wait for an NTP response till failure.
+    :type ntp_timeout: float
+
+    :param server_time_failover: whether to fail back to the server time if NTP fails or if not available.
+    :type server_time_failover: bool
 
     :param timestamp: An optional Unix timestamp used to generate the password.
     :type timestamp: int | float | None
@@ -77,7 +89,7 @@ def verify_totp_password_func (secret: str, otp: str, past_interval: int = 0, re
         intervalTimestamp = timestamp - (interval * 30)
 
         # Generate the OTP for the selected interval.
-        currentOTP = generate_totp_password_func(secret=secret, timestamp=intervalTimestamp)
+        currentOTP = generate_totp_password_func(secret=secret, ntp=ntp, ntp_server=ntp_server, ntp_timeout=ntp_timeout, server_time_failover=server_time_failover, timestamp=intervalTimestamp)
 
         # Securely compare the provided OTP.
         if (hmac.compare_digest(currentOTP, otp)):
