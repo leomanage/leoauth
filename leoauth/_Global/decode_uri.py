@@ -17,7 +17,7 @@ def decode_uri_func (uri: str) -> (dict):
         raise ValueError("Invalid URI length")
 
     # Check the URI type.
-    if (uri.startswith("leoauth://leo/")):
+    if (uri.startswith("leoauth://leoauth/")):
         uriType = "leoauth"
     elif (uri.startswith("otpauth://totp/")):
         uriType = "totp"
@@ -55,24 +55,57 @@ def decode_uri_func (uri: str) -> (dict):
 
         # Extract the name and issuer from the label.
         if (":" in label):
+
+            # Split the label issuer and the name.
             labelIssuer, name = label.split(":", 1)
 
             # Check if the issuers match.
             if (issuer and issuer != labelIssuer):
+
+                # Raise an error.
                 raise ValueError("Issuer mismatch between the label and URI parameters")
+
+            # Set the issuer.
             issuer = labelIssuer
+
         else:
+
+            # Set the name.
             name = label
 
-        # Validate the parameter lengths.
+        # Check if the name contains a colon.
+        if (":" in name or ":" in issuer):
+            raise ValueError("Account name or issuer cannot contain a colon")
+
+        # Check if the name is not in the legal length.
         if (not 1 <= len(name) <= 256):
+
+            # Raise an error.
             raise ValueError("Invalid name length")
 
+        # Check if the secret length is not in the legal length.
         if (not 1 <= len(secret) <= 2048):
+
+            # Raise an error.
             raise ValueError("Invalid secret length")
 
+        # Check if the issuer length is not in the legal length.
         if (len(issuer) > 256):
+
+            # Raise an error.
             raise ValueError("Invalid issuer length")
+
+        # Check if the URI is TOTP.
+        if (uriType == "totp"):
+            algorithm = parameters.get("algorithm", ["SHA1"])[0]
+            digits = parameters.get("digits", ["6"])[0]
+            period = parameters.get("period", ["30"])[0]
+            if algorithm.upper() != "SHA1":
+                raise ValueError("Unsupported TOTP algorithm. Only SHA1 is supported.")
+            if digits != "6":
+                raise ValueError("Unsupported TOTP digit count. Only 6 digits are supported.")
+            if period != "30":
+                raise ValueError("Unsupported TOTP period. Only 30 seconds are supported.")
 
         # Check the secret type.
         secret_type = check_secret_type.check_secret_type_func(secret=secret)

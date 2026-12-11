@@ -1,4 +1,4 @@
-from .._LEO.generate_otp import parse_secret_func
+from .._leoauth.generate_leoauth_password import parse_leoauth_secret_func
 import time
 
 def time_remaining_func (type: str, secret: str | None = None) -> (int):
@@ -25,7 +25,7 @@ def time_remaining_func (type: str, secret: str | None = None) -> (int):
     if (type == "leoauth"):
 
         # Validate and extract the LeoAuth credential components.
-        _, _, _, _, _, interval, epoch = parse_secret_func(secret)
+        _, _, _, _, _, interval, epoch = parse_leoauth_secret_func(secret)
 
     # Check if the secret type is TOTP.
     elif (type == "totp"):

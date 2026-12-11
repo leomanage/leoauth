@@ -1,15 +1,15 @@
-from leoauth._LEO.generate_otp import generate_otp_func, parse_secret_func
-from leoauth._Global.check_secret_type import _validate_leoauth_secret_func
-import hmac, re, time
+from leoauth._global.check_secret_type import validate_totp_secret_func
+from leoauth._totp.generate_totp_password import generate_totp_password_func
+import hmac, time
 
-def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, timestamp: int | float | None = None) -> (bool | int | None):
+def verify_totp_password_func (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, timestamp: int | float | None = None) -> (bool | int | None):
     """
-    This function is meant to verify the provided LeoAuth password.
+    This function is meant to verify the provided OTP.
 
-    :param secret: The LeoAuth secret.
+    :param secret: The Base32 secret.
     :type secret: str
 
-    :param otp: The provided LeoAuth password.
+    :param otp: The provided OTP.
     :type otp: str
 
     :param past_interval: The amount of past intervals to check against the time.
@@ -25,11 +25,8 @@ def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timec
     :rtype: bool | int | None
     """
 
-    # Validate the secret.
-    _validate_leoauth_secret_func(secret=secret)
-
-    # Extract the interval and epoch from the LeoAuth secret.
-    _, _, _, _, _, interval, epoch = parse_secret_func(secret)
+    # Check if the secret is valid.
+    validate_totp_secret_func(secret=secret)
 
     # Check if the return timecode parameter is valid.
     if (type(return_timecode) is not bool):
@@ -38,10 +35,10 @@ def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timec
         raise TypeError("Return timecode must be a boolean")
 
     # Check if the provided OTP is incorrectly formatted.
-    if (not isinstance(otp, str) or not re.fullmatch(r"[A-Za-z0-9!@#$%^&*()\-_=+.,?]{3,30}", otp)):
+    if (not isinstance(otp, str) or len(otp) != 6 or not otp.isascii() or not otp.isdigit()):
 
         # Raise an error.
-        raise TypeError("Password in illegal format")
+        raise TypeError("OTP in illegal format")
 
     # Check if a timestamp was provided.
     if (timestamp is None):
@@ -61,12 +58,6 @@ def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timec
         # Raise an error.
         raise ValueError("Invalid timestamp")
 
-    # Check if the timestamp is before the credential epoch.
-    if (timestamp < epoch):
-
-        # Raise an error.
-        raise ValueError("Timestamp cannot be before the credential epoch")
-
     # Validate the past interval.
     if (type(past_interval) is not int or not 0 <= past_interval <= 10):
 
@@ -74,28 +65,28 @@ def verify_otp_func (secret: str, otp: str, past_interval: int = 0, return_timec
         raise ValueError("Past interval must be an integer between 0 and 10")
 
     # Check the current and permitted past intervals.
-    for pastInterval in range(past_interval + 1):
+    for interval in range(past_interval + 1):
 
-        # Calculate the timestamp for the selected interval.
-        intervalTimestamp = int(timestamp) - (pastInterval * interval)
-
-        # Check if the calculated timestamp is before the credential epoch.
-        if (intervalTimestamp < epoch):
+        # Prevent negative time windows.
+        if (timestamp < interval * 30):
 
             # Break the loop.
             break
 
-        # Generate the LeoAuth password for the selected interval.
-        currentOTP = generate_otp_func(secret=secret, timestamp=intervalTimestamp)
+        # Calculate the timestamp for the selected interval.
+        intervalTimestamp = timestamp - (interval * 30)
 
-        # Securely compare the provided password.
+        # Generate the OTP for the selected interval.
+        currentOTP = generate_totp_password_func(secret=secret, timestamp=intervalTimestamp)
+
+        # Securely compare the provided OTP.
         if (hmac.compare_digest(currentOTP, otp)):
 
             # Check if the timecode is to be returned.
             if (return_timecode):
 
                 # Return the matching timecode.
-                return (intervalTimestamp - epoch) // interval
+                return int(intervalTimestamp) // 30
 
             # Return True.
             return True

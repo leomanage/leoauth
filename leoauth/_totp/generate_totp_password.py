@@ -1,7 +1,7 @@
-from leoauth._Global.check_secret_type import _validate_totp_secret_func
+from leoauth._global.check_secret_type import validate_totp_secret_func
 import base64, time, hmac, hashlib
 
-def _decode_secret_func (secret: str) -> (bytes):
+def _decode_totp_secret_func (secret: str) -> (bytes):
     """
     Decode and validate the Base32 secret used for standard TOTP.
     
@@ -13,7 +13,7 @@ def _decode_secret_func (secret: str) -> (bytes):
     """
 
     # Check if the secret is valid.
-    _validate_totp_secret_func(secret=secret)
+    validate_totp_secret_func(secret=secret)
 
     # Normalize the secret and calculate the required padding.
     unpaddedSecret = secret.rstrip("=").upper()
@@ -25,7 +25,7 @@ def _decode_secret_func (secret: str) -> (bytes):
     # Return the decoded secret.
     return decodedSecret
 
-def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (str):
+def generate_totp_password_func (secret: str, timestamp: int | float | None = None) -> (str):
     """
     This function is meant to generate a 6-digit OTP compatible with Google Authenticator.
 
@@ -40,7 +40,7 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
     """
 
     # Decode and validate the provided secret.
-    decodedSecret = _decode_secret_func(secret)
+    decodedSecret = _decode_totp_secret_func(secret)
 
     # Check if a timestamp was provided.
     if (timestamp is None):
@@ -83,26 +83,3 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
 
     # Return the generated 6-digit OTP.
     return str(code % 1000000).zfill(6)
-
-def generate_otp_at_func (secret: str, timestamp: int | float) -> (str):
-    """
-    This function is meant to generate an OTP for a specific timestamp.
-
-    :param secret: The Base32 secret.
-    :type secret: str
-
-    :param timestamp: The Unix timestamp.
-    :type timestamp: int | float
-
-    :return: The generated OTP.
-    :rtype: str
-    """
-    
-    # Check if a timestamp was provided.
-    if (timestamp is None):
-
-        # Raise an error.
-        raise TypeError("Timestamp must be an integer or float")
-
-    # Return the generated OTP.
-    return generate_otp_func(secret, timestamp)

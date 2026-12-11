@@ -1,6 +1,6 @@
 import secrets, time, hashlib
 
-def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, special: bool = False, length: int = 6, interval: int = 30, epoch: int = 0) -> (str):
+def generate_leoauth_secret_func (secret_length: int = 32, rak_length: int = 32, lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, special: bool = False, length: int = 6, interval: int = 30, epoch: int = 0) -> (str):
     """
     This function is meant to create a LeoAuth secret.
 
@@ -22,7 +22,7 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
     :param special: If the password policy requires special characters.
     :type special: bool
 
-    :param length: The length of the generated password. Must be between 3 and 30 characters.
+    :param length: The length of the generated password. Must be between 4 and 30 characters.
     :type length: int
 
     :param interval: The interval when the password changes. Default is 30.
@@ -66,10 +66,10 @@ def generate_secret_func (secret_length: int = 32, rak_length: int = 32, lower_c
         raise ValueError("At least one type of password policy needs to be allowed")
 
     # Check if the password length is not legal.
-    if (not 3 <= length <= 30):
+    if (not 4 <= length <= 30):
 
         # Return an error.
-        raise ValueError("Password length must be between 3-30 characters")
+        raise ValueError("Password length must be between 4-30 characters")
 
     # Check if the requested interval is valid.
     if (type(interval) is not int or not 10 <= interval <= 31536000):

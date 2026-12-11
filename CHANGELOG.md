@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Fixed a critical bug that would cause an infinite loop when creating a password with symbols.
+- Renamed many of the functions to avoid conflictions.
+- Renamed the folders to be more consistent.
+- Removed unnecessary functions (verify_at_func) since the regular function can also support this.
+- Added documentation that the minimum password length has changed from 3 to 4.
+- Fixed issues with length of exports that export secrets too long.
+
 ## 1.0.1
 
 - Fixed bug that rejects legal password forms as illegal in password verification for leoauth.
@@ -13,7 +22,7 @@
 
 ## 0.2.2
 
-- Fixed package distribution to include the `_Global` module.
+- Fixed package distribution to include the `_global` module.
 
 ## 0.2.1
 

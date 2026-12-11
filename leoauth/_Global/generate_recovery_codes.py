@@ -4,7 +4,7 @@ def generate_recovery_codes_func (length: int = 12, count: int = 6, integers: bo
     """
     This function is meant to create recovery codes.
 
-    :param length: The length of each backup code. Can range from 3-30.
+    :param length: The length of each backup code. Can range from 4-30.
     :type length: int
 
     :param count: The count of backup codes to create. Can range from 1-12.
@@ -27,7 +27,7 @@ def generate_recovery_codes_func (length: int = 12, count: int = 6, integers: bo
     if (type(length) is not int or not 3 <= length <= 30):
 
         # Raise an error.
-        raise ValueError("Length must be an integer between 3 and 30")
+        raise ValueError("Length must be an integer between 4 and 30")
 
     # Check if the provided count is valid.
     if (type(count) is not int or not 1 <= count <= 12):

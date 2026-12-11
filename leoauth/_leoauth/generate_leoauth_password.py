@@ -1,7 +1,7 @@
-from leoauth._Global.check_secret_type import _validate_leoauth_secret_func
+from leoauth._global.check_secret_type import validate_leoauth_secret_func
 import base64, time, hmac, hashlib, re, string
 
-def parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int, int, int]):
+def parse_leoauth_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int, int, int]):
     """
     Extract the LeoAuth credential components.
 
@@ -13,7 +13,7 @@ def parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int, int, 
     """
 
     # Validate the secret.
-    _validate_leoauth_secret_func(secret=secret)
+    validate_leoauth_secret_func(secret=secret)
 
     # Split the LeoAuth secret into its components.
     secretParts = secret[1:-1].split(":")
@@ -43,7 +43,7 @@ def parse_secret_func (secret: str) -> (tuple[bytes, bytes, str, str, int, int, 
     # Return the decoded components and password policy.
     return decodedSecretKey, decodedRAK, passwordType, passwordCharacters, passwordLength, interval, epoch
 
-def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (str):
+def generate_leoauth_password_func (secret: str, timestamp: int | float | None = None) -> (str):
     """
     This function is meant to generate the password using a LeoAuth secret.
 
@@ -58,7 +58,7 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
     """
 
     # Validate and extract the LeoAuth credential components.
-    decodedSecret, decodedRAK, passwordType, passwordCharacters, passwordLength, interval, epoch = parse_secret_func(secret)
+    decodedSecret, decodedRAK, passwordType, passwordCharacters, passwordLength, interval, epoch = parse_leoauth_secret_func(secret)
 
     # Check if a timestamp was provided.
     if (timestamp is None):
@@ -164,24 +164,3 @@ def generate_otp_func (secret: str, timestamp: int | float | None = None) -> (st
 
             # Return the generated password.
             return generatedPassword
-
-def generate_otp_at_func (secret: str, timestamp: int | float) -> (str):
-    """
-    This function is meant to generate a LeoAuth password for a specific timestamp.
-
-    :param secret: The LeoAuth secret.
-    :type secret: str
-
-    :param timestamp: The Unix timestamp.
-    :type timestamp: int | float
-
-    :return: The generated LeoAuth password.
-    :rtype: str
-    """
-
-    # Check if a timestamp was provided.
-    if (timestamp is None):
-        raise TypeError("Timestamp must be an integer or float")
-
-    # Return the generated password.
-    return generate_otp_func(secret, timestamp)

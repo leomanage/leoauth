@@ -14,7 +14,7 @@ LeoAuth is an authentication library designed for developers, individuals and en
 ## Features
 - Standard TOTP authentication compatible with Google Authenticator.
 - Custom LeoAuth time-based password generation using HMAC-SHA256.
-- Configurable password lengths from 3 to 30 characters.
+- Configurable password lengths from 4 to 30 characters.
 - Customizable password character sets, including lowercase letters, uppercase letters, digits and special characters.
 - Credential-specific password complexity policies.
 - Configurable password rotation intervals and custom epochs.
@@ -32,7 +32,7 @@ LeoAuth is an authentication library designed for developers, individuals and en
 ## LeoAuth vs. Traditional TOTP
 |            Feature           |       Traditional TOTP       |            LeoAuth              |
 |------------------------------|------------------------------|---------------------------------|
-| Password length              | Typically 6–8 digits         | Custom: 3–30 characters         |
+| Password length              | Typically 6–8 digits         | Custom: 4–30 characters         |
 | Numeric characters           | Yes                          | Yes                             |
 | Uppercase letters            | No                           | Yes                             |
 | Lowercase letters            | No                           | Yes                             |

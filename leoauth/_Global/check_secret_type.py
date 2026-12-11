@@ -11,13 +11,13 @@ def check_secret_type_func (secret: str) -> (str):
     :rtype: str
     """
 
-    # Check if the provided secret is a string.
+    # Check if the secret is legal using general checks.
     if (not isinstance(secret, str)):
 
         # Raise an error.
         raise TypeError("Secret must be a string")
 
-    # Check if the secret is too long.
+    # Check if the length too long.
     if (len(secret) > 296):
 
         # Raise an error.
@@ -27,18 +27,18 @@ def check_secret_type_func (secret: str) -> (str):
     if (":" in secret):
 
         # Validate the LeoAuth secret.
-        _validate_leoauth_secret_func(secret=secret)
+        validate_leoauth_secret_func(secret=secret)
 
         # Return LeoAuth type.
         return 'leoauth'
 
     # Validate the TOTP secret.
-    _validate_totp_secret_func(secret=secret)
+    validate_totp_secret_func(secret=secret)
 
     # Return TOTP type.
     return 'totp'
 
-def _validate_leoauth_secret_func (secret: str) -> (bool):
+def validate_leoauth_secret_func (secret: str) -> (bool):
     """
     This function is meant to validate a LeoAuth secret.
 
@@ -145,10 +145,10 @@ def _validate_leoauth_secret_func (secret: str) -> (bool):
     passwordLength = int(passwordTypeMatch.group(2))
 
     # Check if the passsword length is illegal.
-    if (passwordLength < 3 or passwordLength > 30):
+    if (passwordLength < 4 or passwordLength > 30):
 
         # Raise an error.
-        raise ValueError("Password length must be between 3 - 30 characters")
+        raise ValueError("Password length must be between 4 - 30 characters")
 
     # Check if the interval follows the required format.
     if (not re.fullmatch(r"[1-9][0-9]{1,7}", interval)):
@@ -183,7 +183,7 @@ def _validate_leoauth_secret_func (secret: str) -> (bool):
     # Return True if all validation checks passed.
     return True
 
-def _validate_totp_secret_func (secret: str) -> (bool):
+def validate_totp_secret_func (secret: str) -> (bool):
     """
     This function is meant to validate a standard TOTP secret.
 
@@ -194,11 +194,17 @@ def _validate_totp_secret_func (secret: str) -> (bool):
     :rtype: bool
     """
 
-    # Check if the secret is empty.
-    if (not secret):
+    # Check if the secret is.
+    if (not secret or not isinstance(secret, str)):
 
         # Raise an error.
-        raise ValueError("TOTP secret cannot be empty")
+        raise ValueError("TOTP secret cannot be empty and should be string form")
+
+    # Check if the secret is too long.
+    if (len(secret) > 296):
+
+        # Raise an error.
+        raise ValueError("Secret cannot exceed 296 characters")
 
     # Check if the secret follows the required Base32 format.
     if (not re.fullmatch(r"[A-Z2-7]+", secret)):

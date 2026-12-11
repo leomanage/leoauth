@@ -1,6 +1,6 @@
 import secrets
 
-def generate_secret_func (length: int = 32) -> (str):
+def generate_totp_secret_func (length: int = 32) -> (str):
     """
     This function is meant to create the secret for the OTP.
 
