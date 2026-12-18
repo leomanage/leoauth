@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- Added support for all the different TOTP type parameters from exports, parsing, and password generation.
+- Added version and algorithm support for LeoAuth. Changed the secret form to match.
+- Removed old Global folders uploaded by accedent and fixed their location.
+- Fixed various small bugs throughout the functions.
+- Changed otp to password in variables and arguments.
+
 ## 1.2.0
 
 - Added support for NTP server in the auto_verify function and in the core password generate functions.

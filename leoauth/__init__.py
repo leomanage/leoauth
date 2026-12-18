@@ -3,14 +3,14 @@ LeoAuth Authentication Library.
 Developed and maintained by LeoManage.
 
 This library provides two authentication mechanisms:
-- otp: Standard TOTP authentication compatible with Google Authenticator.
-- leo: Custom LeoAuth authentication.
+- totp: Standard TOTP authentication compatible with Google Authenticator.
+- leoauth: Custom LeoAuth authentication.
 
 Website: https://leomanage.com
 Docs: https://docs.leomanage.com/leoauth
 """
 
-# Import the standard OTP authentication module.
+# Import the standard totp authentication module.
 from ._totp import totp
 
 # Import the custom LeoAuth authentication module.

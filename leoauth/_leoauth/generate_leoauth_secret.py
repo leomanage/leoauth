@@ -1,6 +1,6 @@
 import secrets, time, hashlib
 
-def generate_leoauth_secret_func (secret_length: int = 32, rak_length: int = 32, lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, special: bool = False, length: int = 6, interval: int = 30, epoch: int = 0) -> (str):
+def generate_leoauth_secret_func (secret_length: int = 32, rak_length: int = 32, algorithm: str = 'SHA256', lower_case_letters: bool = False, upper_case_letters: bool = True, integers: bool = True, special: bool = False, length: int = 6, interval: int = 30, epoch: int = 0) -> (str):
     """
     This function is meant to create a LeoAuth secret.
 
@@ -9,6 +9,9 @@ def generate_leoauth_secret_func (secret_length: int = 32, rak_length: int = 32,
 
     :param rak_length: The length of the Rotating Authentication Key (RAK). Must be between 32 and 128 characters and divisible by 8.
     :type rak_length: int
+
+    :param algorithm: The algorithm. The options are: SHA1, SHA256, SHA512. Default: SHA256.
+    :type algorithm: str | None
 
     :param lower_case_letters: If the password policy requires lower case letters.
     :type lower_case_letters: bool
@@ -34,6 +37,16 @@ def generate_leoauth_secret_func (secret_length: int = 32, rak_length: int = 32,
     :return: The created LeoAuth secret.
     :rtype: str
     """
+
+    # Set the version number.
+    LEOAUTH_SECRET_VERSION = 1
+
+    # Algorithm types.
+    algorithm_types = {
+        'SHA1': 1,
+        'SHA256': 2,
+        'SHA512': 3
+    }
 
     # Check if the provided lengths are integers.
     if (type(secret_length) is not int or type(rak_length) is not int or type(length) is not int):
@@ -82,6 +95,16 @@ def generate_leoauth_secret_func (secret_length: int = 32, rak_length: int = 32,
 
         # Return an error.
         raise ValueError("Epoch must be a valid Unix timestamp and cannot be in the future")
+
+    # Check if the algorithms is not supported.
+    supported_algorithms = ['SHA1','SHA256','SHA512']
+    if ((not isinstance(algorithm, str) or algorithm not in supported_algorithms)):
+
+        # Raise an error.
+        raise ValueError("Unsupported algorithm. SHA1, SHA256, and SHA512 are supported")
+
+    # Encode the algorithm 
+    encoded_algorithm = algorithm_types[algorithm]
 
     # Set the allowed Base32 characters.
     characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
@@ -132,7 +155,7 @@ def generate_leoauth_secret_func (secret_length: int = 32, rak_length: int = 32,
     passwordRequirment = f"{passwordCharacterRequirment}{length}"
 
     # Create the LeoAuth Secret.
-    leoAuthSecret = f':{createdSecret}:{createdRAK}:{passwordRequirment}:{interval}:{epoch}:'
+    leoAuthSecret = f':{LEOAUTH_SECRET_VERSION}:{encoded_algorithm}:{createdSecret}:{createdRAK}:{passwordRequirment}:{interval}:{epoch}:'
 
     # Generate the checksum.
     checksum = hashlib.sha256(leoAuthSecret.encode("utf-8")).hexdigest()[:8]

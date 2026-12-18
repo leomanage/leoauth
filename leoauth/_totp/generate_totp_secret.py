@@ -2,7 +2,7 @@ import secrets
 
 def generate_totp_secret_func (length: int = 32) -> (str):
     """
-    This function is meant to create the secret for the OTP.
+    This function is meant to create the secret for the password.
 
     :param length: The length of the secret to be generated. Must be between 32 and 128 characters and divisible by 8.
     :type length: int

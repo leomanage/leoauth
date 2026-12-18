@@ -1,3 +1,3 @@
 """
-Internal implementation of standard OTP authentication.
+Internal implementation of standard TOTP authentication.
 """

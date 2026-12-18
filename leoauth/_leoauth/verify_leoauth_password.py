@@ -1,16 +1,17 @@
 from leoauth._leoauth.generate_leoauth_password import generate_leoauth_password_func, parse_leoauth_secret_func
 from leoauth._global.check_secret_type import validate_leoauth_secret_func
+from leoauth._global.get_ntp_time import get_ntp_time_func
 import hmac, re, time
 
-def verify_leoauth_password_func (secret: str, otp: str, past_interval: int = 0, return_timecode: bool = False, ntp: bool = False, ntp_server: str = "time.cloudflare.com", ntp_timeout: float = 2.0, server_time_failover = True, timestamp: int | float | None = None) -> (bool | int | None):
+def verify_leoauth_password_func (secret: str, password: str, past_interval: int = 0, return_timecode: bool = False, ntp: bool = False, ntp_server: str = "time.cloudflare.com", ntp_timeout: float = 2.0, server_time_failover = True, timestamp: int | float | None = None) -> (bool | int | None):
     """
     This function is meant to verify the provided LeoAuth password.
 
     :param secret: The LeoAuth secret.
     :type secret: str
 
-    :param otp: The provided LeoAuth password.
-    :type otp: str
+    :param password: The provided LeoAuth password.
+    :type password: str
 
     :param past_interval: The amount of past intervals to check against the time.
     :type past_interval: int
@@ -33,7 +34,7 @@ def verify_leoauth_password_func (secret: str, otp: str, past_interval: int = 0,
     :param timestamp: An optional Unix timestamp used to generate the password.
     :type timestamp: int | float | None
 
-    :return: Whether the OTP is valid, or the matching timecode or None.
+    :return: Whether the password is valid, or the matching timecode or None.
     :rtype: bool | int | None
     """
 
@@ -41,7 +42,7 @@ def verify_leoauth_password_func (secret: str, otp: str, past_interval: int = 0,
     validate_leoauth_secret_func(secret=secret)
 
     # Extract the interval and epoch from the LeoAuth secret.
-    _, _, _, _, _, interval, epoch = parse_leoauth_secret_func(secret)
+    _, _, _, _, _, _, _, interval, epoch = parse_leoauth_secret_func(secret)
 
     # Check if the return timecode parameter is valid.
     if (type(return_timecode) is not bool):
@@ -49,8 +50,8 @@ def verify_leoauth_password_func (secret: str, otp: str, past_interval: int = 0,
         # Raise an error.
         raise TypeError("Return timecode must be a boolean")
 
-    # Check if the provided OTP is incorrectly formatted.
-    if (not isinstance(otp, str) or not re.fullmatch(r"[A-Za-z0-9!@#$%^&*()\-_=+.,?]{3,30}", otp)):
+    # Check if the provided password is incorrectly formatted.
+    if (not isinstance(password, str) or not re.fullmatch(r"[A-Za-z0-9!@#$%^&*()\-_=+.,?]{4,30}", password)):
 
         # Raise an error.
         raise TypeError("Password in illegal format")
@@ -58,8 +59,34 @@ def verify_leoauth_password_func (secret: str, otp: str, past_interval: int = 0,
     # Check if a timestamp was provided.
     if (timestamp is None):
 
-        # Set the current timestamp.
-        timestamp = time.time()
+        # Check if the NTP server is to be used.
+        if (ntp):
+
+            try:
+
+                # Call the function to grab the NTP time.
+                timestamp = get_ntp_time_func(ntp_server=ntp_server, ntp_timeout=ntp_timeout)
+
+            # Check if an exception occurred.
+            except (OSError, ValueError):
+
+                # Check if failover is set.
+                if (server_time_failover):
+
+                    # Set the current timestamp.
+                    timestamp = time.time()
+
+                # Else, return error.
+                else:
+
+                    # Raise the original error.
+                    raise
+
+        # Else, use server time.
+        else:
+
+            # Get server time.
+            timestamp = time.time()
 
     # Check if the timestamp is of a valid type.
     if (not isinstance(timestamp, (int, float)) or isinstance(timestamp, bool)):
@@ -101,7 +128,7 @@ def verify_leoauth_password_func (secret: str, otp: str, past_interval: int = 0,
         currentOTP = generate_leoauth_password_func(secret=secret, ntp=ntp, ntp_server=ntp_server, ntp_timeout=ntp_timeout, server_time_failover=server_time_failover, timestamp=intervalTimestamp)
 
         # Securely compare the provided password.
-        if (hmac.compare_digest(currentOTP, otp)):
+        if (hmac.compare_digest(currentOTP, password)):
 
             # Check if the timecode is to be returned.
             if (return_timecode):

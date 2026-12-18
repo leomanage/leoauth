@@ -5,10 +5,10 @@ Functions that support LeoAuth password generation.
 # Import the secret generation function.
 from .generate_leoauth_secret import generate_leoauth_secret_func as generate_leoauth_secret
 
-# Import the OTP generation functions.
+# Import the password generation functions.
 from .generate_leoauth_password import generate_leoauth_password_func as generate_leoauth_password
 
-# Import the OTP verification functions.
+# Import the password verification functions.
 from .verify_leoauth_password import verify_leoauth_password_func as verify_leoauth_password
 from .._global.check_secret_type import validate_leoauth_secret_func as validate_leoauth_secret
 

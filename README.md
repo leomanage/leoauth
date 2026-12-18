@@ -13,7 +13,7 @@ LeoAuth is an authentication library designed for developers, individuals and en
 
 ## Features
 - Standard TOTP authentication compatible with Google Authenticator.
-- Custom LeoAuth time-based password generation using HMAC-SHA256.
+- Custom LeoAuth time-based password generation with configurable HMAC-SHA1, HMAC-SHA256, or HMAC-SHA512 algorithms.
 - Configurable password lengths from 4 to 30 characters.
 - Customizable password character sets, including lowercase letters, uppercase letters, digits and special characters.
 - Credential-specific password complexity policies.
@@ -56,22 +56,31 @@ pip install leoauth
 ## Usage
 Docs is available at: https://docs.leomanage.com/leoauth
 
-LeoAuth credentials uses the custom secret form: `:SECRETKEY:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`. Each key is independently generated,
+LeoAuth credentials uses the custom secret form: `:VERSION:ALGORITHM:SECRETKEY:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`. Version number is created automatically with the secret. Hashing algorithm is represented by a number; a table is found below. Each key is independently generated,
 32–128 Base32 characters (divisible by eight). `L`, `U`, `I`, and `S` denote required
 lowercase letters, uppercase letters, digits, and special characters. Password length is then provided. Custom intervals
 can be provided in seconds. Norms and defaults are 30 seconds; however, from 10 seconds and up
 to 31536000 seconds can be provided, which is one year. Epoch can also be set in unix timestamp. Norms and defaults are 0.
 Checksum is added to make sure the secret was not accidentally malformed.
-Example secret: `:4AZ6TCSVBNKQZF4HGPORROSYBAVZA2LW:XD2BCR7KLOWW7ZJCKOCARLX24TR6GU3Y:LUIS6:864000:1796461200:50498856:`
-Definition: `:SECRETKEY:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`
+Example secret: `:1:2:BN2BMXBW7X3XQI5OKGMGFQFT3TAAY7SV:4VA2TIVZHS4XISOXRYPYIOTDGCMJV6VT:LUIS6:864000:1796461200:47b328b1:`
+Definition: `:VERSION:ALGORITHM:SECRETKEY:RAK:POLICY:INTERVAL:EPOCH:CHECKSUM:`
 |   Component  |                                 Description                                  |
 |--------------|------------------------------------------------------------------------------|
-|  Secret key  | 32 Base32 characters                                                         |
-|      RAK     | 32 Base32 characters                                                         |
+|       1      | The version of the LeoAuth Secret. Created automatically during generation   |
+|       2      | Algorithm type used for password generation                                  |
+|  Secret key  | 32–128 Base32 characters, divisible by 8                                     |
+|      RAK     | 32–128 Base32 characters, divisible by 8                                     |
 |    `LUIS6`   | 6 characters containing lowercase, uppercase, digits, and special characters |
 |   `864000`   | Rotation interval of 10 days                                                 |
 | `1796461200` | Custom starting Unix timestamp                                               |
-|  `50498856`  | Checksum of the entire secret                                                |
+|  `47b328b1`  | Checksum of the entire secret                                                |
+
+Algorithm table:
+|  ID |     Algorithm     |
+|-----|-------------------|
+|  1  | SHA1              |
+|  2  | SHA256            |
+|  3  | SHA512            |
 
 ## How It Works
 LeoAuth uses a shared secret and the current time window to generate deterministic, time-based passwords.
