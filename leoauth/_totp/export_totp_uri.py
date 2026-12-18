@@ -20,7 +20,7 @@ def export_totp_uri_func (secret: str, name: str, issuer: str | None = None, alg
     :param digits: The digit length. The options are: 6, 8. Default: 6.
     :type digits: int | None
 
-    :param period: The interval period. The options are: 30, 60. Default: 30.
+    :param period: The interval period. The options are: 15, 30, 60. Default: 30.
     :type period: int | None
 
     :return: The generated provisioning URI.
@@ -52,10 +52,10 @@ def export_totp_uri_func (secret: str, name: str, issuer: str | None = None, alg
         raise ValueError("Unsupported password length. 6 and 8 are supported")
 
     # Check if the period is not supported.
-    if ((not isinstance(period, int) or period not in (30, 60))):
+    if ((not isinstance(period, int) or period not in (15, 30, 60))):
 
         # Raise an error.
-        raise ValueError("Unsupported period. 30 and 60 seconds are supported")
+        raise ValueError("Unsupported period. 15, 30, and 60 seconds are supported")
 
     # Check if the name is not legal.
     if (not name or not isinstance(name, str) or not 1 <= len(name) <= 256 or ":" in name):

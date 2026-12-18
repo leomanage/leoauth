@@ -11,7 +11,7 @@ def time_remaining_func (type: str, secret: str | None = None, totp_period: int 
     :param secret: The full secret. This is needed only if the type is leoauth.
     :type secret: str | None
 
-    :param totp_period: The interval period. The options are: 30, 60. Default: 30. Relavant for totp type.
+    :param totp_period: The interval period. The options are: 15, 30, 60. Default: 30. Relavant for totp type.
     :type totp_period: int | None
 
     :return: The amount of time in seconds until the next time window.
@@ -40,10 +40,10 @@ def time_remaining_func (type: str, secret: str | None = None, totp_period: int 
     elif (type == "totp"):
 
         # Check if the period is not supported.
-        if ((not isinstance(totp_period, int) or totp_period not in (30, 60))):
+        if ((not isinstance(totp_period, int) or totp_period not in (15, 30, 60))):
 
             # Raise an error.
-            raise ValueError("Unsupported period. 30 and 60 seconds are supported")
+            raise ValueError("Unsupported period. 15, 30, and 60 seconds are supported")
 
         # Set the standard TOTP interval.
         interval = totp_period

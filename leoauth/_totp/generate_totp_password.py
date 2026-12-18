@@ -39,7 +39,7 @@ def generate_totp_password_func (secret: str, algorithm: str | None = 'SHA1', di
     :param digits: The digit length. The options are: 6, 8. Default: 6.
     :type digits: int | None
 
-    :param period: The interval period. The options are: 30, 60. Default: 30.
+    :param period: The interval period. The options are: 15, 30, 60. Default: 30.
     :type period: int | None
 
     :param ntp: If the ntp server should be used instead of the server time.
@@ -86,10 +86,10 @@ def generate_totp_password_func (secret: str, algorithm: str | None = 'SHA1', di
         raise ValueError("Unsupported password length. 6 and 8 are supported")
 
     # Check if the period is not supported.
-    if ((not isinstance(period, int) or period not in (30, 60))):
+    if ((not isinstance(period, int) or period not in (15, 30, 60))):
 
         # Raise an error.
-        raise ValueError("Unsupported period. 30 and 60 seconds are supported")
+        raise ValueError("Unsupported period. 15, 30, and 60 seconds are supported")
 
     # Check if a timestamp was provided.
     if (timestamp is None):

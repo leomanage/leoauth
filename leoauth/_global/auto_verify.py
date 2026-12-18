@@ -24,7 +24,7 @@ def auto_verify_func (secret: str, password: str, totp_algorithm: str | None = '
     :param totp_digits: The digit length. The options are: 6, 8. Default: 6. Relavant for totp type.
     :type totp_digits: int | None
 
-    :param totp_period: The interval period. The options are: 30, 60. Default: 30. Relavant for totp type.
+    :param totp_period: The interval period. The options are: 15, 30, 60. Default: 30. Relavant for totp type.
     :type totp_period: int | None
 
     :param ntp: If the ntp server should be used instead of the server time.

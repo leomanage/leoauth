@@ -147,10 +147,10 @@ def decode_uri_func (uri: str) -> (dict):
             period = parameters.get("period", ["30"])[0]
 
             # Check if the period is not supported.
-            if (period not in ("30", "60")):
+            if (period not in ("15", "30", "60")):
 
                 # Raise an error.
-                raise ValueError("Unsupported period. 30 and 60 seconds are supported")
+                raise ValueError("Unsupported period. 15, 30, and 60 seconds are supported")
 
             # Add the TOTP parameters.
             decodedParameters["Algorithm"] = algorithm
