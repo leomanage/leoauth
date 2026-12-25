@@ -84,7 +84,7 @@ def verify_totp_password_func (secret: str, password: str, past_interval: int = 
         raise TypeError("Return timecode must be a boolean")
 
     # Check if the provided password is incorrectly formatted.
-    if (not isinstance(password, str) or len(password) not in digits or not password.isascii() or not password.isdigit()):
+    if (not isinstance(password, str) or len(password) != digits or not password.isascii() or not password.isdigit()):
 
         # Raise an error.
         raise TypeError("Password in illegal format")
