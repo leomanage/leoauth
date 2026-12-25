@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Fixed critical bug that did not allow verification of totp passwords.
+
 ## 1.4.0
 
 - Added support for 15 second intervals in totp functions. Previously, only 30 and 60 seconds were allowed.
